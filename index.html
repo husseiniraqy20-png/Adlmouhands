@@ -752,6 +752,66 @@ render=function(){_r();
   if(('Notification' in window)&&Notification.permission==='default'&&once('ask'))ask('تفعيل إشعارات الهاتف حتى تصلك التبليغات والتذكيرات؟',{ok:'تفعيل'}).then(o=>{if(o)Notification.requestPermission()})}};
 render();
 })();
+ window.initFCM = async () => {
+  const Cap = window.Capacitor;
+  const PN = Cap && Cap.Plugins && Cap.Plugins.PushNotifications;
+  if (!PN) return;
+
+  try {
+    let perm = await PN.checkPermissions();
+    if (perm.receive !== 'granted') {
+      perm = await PN.requestPermissions();
+    }
+    if (perm.receive === 'granted') {
+      await PN.register();
+    }
+
+    PN.addListener('registration', (token) => {
+      localStorage.setItem('fcm_token', token.value);
+      if (window.ME && window.fDb) {
+        window.fDb.collection('tokens').doc(window.ME).set({
+          token: token.value,
+          updatedAt: new Date().toISOString()
+        }, { merge: true }).catch(() => {});
+      }
+    });
+
+    PN.addListener('pushNotificationReceived', (notification) => {
+      if (typeof notify === 'function') {
+        notify('1', notification.title || 'إشعار جديد', notification.body || '');
+      }
+    });
+  } catch (e) {}
+};
+
+window.mxPerm = async () => {
+  const Cap = window.Capacitor;
+  const PN = Cap && Cap.Plugins && Cap.Plugins.PushNotifications;
+  if (PN) {
+    await window.initFCM();
+    if (typeof toast === 'function') toast('تم طلب تفعيل إشعارات النظام بنجاح');
+    return;
+  }
+  if (!('Notification' in window)) {
+    if (typeof ac === 'function') ac();
+    if (typeof setP === 'function') { setP('snd', 1); setP('sys', 1); }
+    if (typeof beep === 'function') beep(1);
+    if (typeof vib === 'function') vib([100, 50, 100]);
+    if (typeof toast === 'function') toast('تم تفعيل التنبيهات الصوتية والاهتزاز داخل التطبيق');
+    return;
+  }
+  try {
+    const r = await Notification.requestPermission();
+    if (typeof toast === 'function') {
+      toast(r === 'granted' ? 'تم تفعيل إشعارات الهاتف' : 'لم يتم السماح، فعّلها من إعدادات المتصفح');
+    }
+  } catch (e) {
+    if (typeof toast === 'function') toast('تعذر طلب الإذن');
+  }
+};
+
+setTimeout(() => { if (window.initFCM) window.initFCM(); }, 3000);
+
 </script>
                                                                                                                      
 </body>
