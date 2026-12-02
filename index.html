@@ -649,6 +649,103 @@ const _r=render;render=function(){_r();
  if(view==='card')setTimeout(cardX,0)};
 render();
 })();
-                                                                                                                        </script>
+  <!-- ===== الصق هذا الملف كاملاً قبل </body> وبعد الوحدتين السابقتين (بطاقة شهيد + التقييم) ===== -->
+<script>
+(function(){
+if(window.__x3)return;window.__x3=1;
+const PK='mxPref',LATE=()=>DB.cfg.late||'08:30',GR=()=>+DB.cfg.grace||0;
+const pref=()=>{let p={};try{p=JSON.parse(localStorage.getItem(PK)||'{}')}catch(e){}return{snd:1,sys:1,say:0,...p}};
+const setP=(k,v)=>{const p=pref();p[k]=v;try{localStorage.setItem(PK,JSON.stringify(p))}catch(e){}};
+const once=k=>{try{if(localStorage.getItem('mx_'+k))return false;localStorage.setItem('mx_'+k,1)}catch(e){}return true};
+
+/* ===== التأخير ===== */
+const lateMin=(d,e)=>{const a=A(d,e);if(!a||!a.in||st(d,e)!=='حاضر')return 0;return Math.max(0,tm(a.in)-tm(LATE())-GR())};
+const lateStats=(m,e)=>{let n=0,mi=0;daysOf(m,e).forEach(d=>{const x=lateMin(d,e);if(x>0){n++;mi+=x}});return{n,mi}};
+
+/* ===== الصوت والتنبيهات ===== */
+let AC=null;const ac=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC};
+addEventListener('pointerdown',ac,{once:true});
+function beep(p){try{if(!pref().snd)return;const c=ac();if(!c)return;const q=p>1?[880,660,880,660]:p>0?[784,988]:[880];let t=c.currentTime;q.forEach(f=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(p?.4:.2,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.25);t+=.27})}catch(e){}}
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p>1?[300,100,300,100,300]:p>0?[200,100,200]:60)}catch(e){}};
+function say(t){try{if(!pref().say||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='ar';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function sys(title,body){if(!pref().sys)return;
+ try{const Cap=window.Capacitor;if(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform()){const LN=(Cap.Plugins||{}).LocalNotifications;if(LN){LN.schedule({notifications:[{id:Math.floor(Math.random()*2e9),title,body}]});return}}}catch(e){}
+ try{if(!('Notification' in window)||Notification.permission!=='granted')return;
+  if(navigator.serviceWorker&&navigator.serviceWorker.ready)navigator.serviceWorker.ready.then(r=>r.showNotification(title,{body,icon:'icon-192.png',dir:'rtl',lang:'ar',vibrate:[200,100,200],tag:'mx'+Date.now()})).catch(()=>{try{new Notification(title,{body})}catch(e){}});
+  else new Notification(title,{body})}catch(e){}}
+const _toast=toast;
+function notify(title,body,p){_toast(title+': '+body);beep(p);vib(p);sys(title,body);say(title+'. '+body)}
+toast=function(m){if(/^📢/.test(m))return notify('تبليغ جديد',m.replace(/^📢\s*/,''),1);_toast(m);beep(0);vib(0)};
+window.mxP=(k,v)=>setP(k,v);
+window.mxTest=()=>{ac();notify('تجربة','هذا تنبيه تجريبي',1)};
+window.mxPerm=async()=>{try{const Cap=window.Capacitor,LN=Cap&&Cap.Plugins&&Cap.Plugins.LocalNotifications;if(LN){await LN.requestPermissions();return toast('تم طلب إذن الإشعارات')}
+ if(!('Notification' in window))return toast('هذا المتصفح لا يدعم الإشعارات');const r=await Notification.requestPermission();toast(r==='granted'?'تم تفعيل إشعارات الهاتف':'لم يتم السماح، فعّلها من إعدادات المتصفح')}catch(e){toast('تعذّر تفعيل الإشعارات')}};
+
+/* ===== التقاط الأحداث الجديدة ===== */
+const _put=put;
+put=function(n,id,d){try{if(ready){
+ if(n==='reqs'){const o=DB.reqs.find(x=>x.id===id);
+  if(isAdmin()&&!o&&d.st==='pending')notify('طلب جديد',(EMP(d.e).name||'موظف')+' طلب '+d.t+' بتاريخ '+d.d,1);
+  else if(!isAdmin()&&o&&o.st==='pending'&&d.st!=='pending')notify('قرار على طلبك',d.t+': '+(d.st==='approved'?'تمت الموافقة':'تم الرفض'+(d.an?' - '+d.an:'')),1)}
+ else if(n==='att'&&isAdmin()&&d.in&&!DB.att[d.e+'|'+d.dt]&&d.dt===today()){const lm=Math.max(0,tm(d.in)-tm(LATE())-GR());if(lm>0&&!off(d.dt)&&!DB.lv[d.e+'|'+d.dt])notify('تأخير موظف',(EMP(d.e).name||'موظف')+' سجّل حضوره '+d.in+' (تأخير '+lm+' د)',1)}
+}}catch(e){}return _put(n,id,d)};
+const _rec=rec;
+rec=function(k,d,man){const had=!!(DB.att[DB.cur+'|'+today()]);_rec(k,d,man);if(k==='in'&&!had){const m=lateMin(today(),DB.cur);if(m>0)notify('تنبيه تأخير','سُجّل حضورك متأخراً '+m+' دقيقة بعد '+LATE(),2)}};
+let CU=null;
+function chatWatch(){if(CU||!fbDb||!authed||!ready)return;const me=isAdmin()?'admin':ME,c=fbDb.collection('chat'),q=isAdmin()?c:c.where('e','==',ME);let first=true;
+ CU=q.onSnapshot(s=>{if(first){first=false;return}s.docChanges().forEach(x=>{if(x.type!=='added')return;const m=x.doc.data();if(m.from===me)return;notify('رسالة جديدة',(m.from==='admin'?'المدير':EMP(m.from).name||'موظف')+': '+(m.x||(m.img?'📷 صورة':'📎 ملف')),1)})},()=>{})}
+
+/* ===== تذكيرات الموظف ===== */
+function tick(){if(!authed||!ready||isAdmin()||!ME||DB.cfg.rem===false)return;const t=today();if(t<DB.cfg.start||off(t)||DB.lv[ME+'|'+t])return;
+ const a=A(t,ME),c=tm(hm(new Date())),L=tm(LATE()),g=GR();
+ if(!a){if(c>=L-15&&c<L&&once('i'+ME+t))notify('تذكير الحضور','سجّل حضورك قبل '+LATE()+' لتجنّب التأخير',1);
+  else if(c>=L+g&&c<L+g+60&&once('l'+ME+t))notify('تنبيه تأخير','تجاوزت وقت الدوام '+LATE()+'، سجّل حضورك الآن',2)}
+ else if(!a.out&&c>=tm(DB.cfg.end)&&once('o'+ME+t))notify('تذكير الانصراف','لا تنسَ تسجيل الانصراف',0)}
+setInterval(tick,30000);
+
+/* ===== سجل الحركة ===== */
+function moves(m,e){const L=[];
+ Object.entries(DB.att).forEach(([k,v])=>{const[ee,d]=k.split('|');if(ee!==e||mk(d)!==m)return;
+  if(v.in){const lt=lateMin(d,e);L.push({d,t:v.in,k:'حضور',x:(lt?'متأخر '+lt+' د':'في الوقت')+(v.m?' · يدوي':' · GPS'),c:lt?'bad':'ok'})}
+  if(v.out)L.push({d,t:v.out,k:'انصراف',x:ot(d,e)?'تعويضي '+ot(d,e)+' س':'',c:''})});
+ Object.entries(DB.lv).forEach(([k,l])=>{const[ee,d]=k.split('|');if(ee!==e||mk(d)!==m)return;L.push({d,t:'',k:l.t,x:(l.t==='إجازة زمنية'?l.h+' س':'')+(l.n?' · '+l.n:'')+(l.rq?' · عبر طلب':''),c:'wip'})});
+ daysOf(m,e).forEach(d=>{if(st(d,e)==='غياب')L.push({d,t:'',k:'غياب',x:'',c:'bad'})});
+ DB.tasks.filter(x=>x.e===e&&mk(x.d)===m).forEach(x=>L.push({d:x.d,t:x.tm||'',k:'مهمة',x:(x.ty?x.ty+': ':'')+x.x,c:''}));
+ DB.duties.filter(x=>x.e===e&&mk(x.d)===m).forEach(x=>L.push({d:x.d,t:x.tm||'',k:'واجب',x:x.x,c:''}));
+ DB.reqs.filter(r=>r.e===e&&mk(r.d)===m).forEach(r=>L.push({d:r.d,t:'',k:'طلب '+r.t,x:(r.st==='approved'?'مقبول':r.st==='rejected'?'مرفوض':'قيد الانتظار')+(r.an?' · '+r.an:''),c:r.st==='approved'?'ok':r.st==='rejected'?'bad':'wip'}));
+ return L.sort((a,b)=>(b.d+(b.t||'00:00')).localeCompare(a.d+(a.t||'00:00')))}
+window.mxExp=async()=>{if(!window.ExcelJS)return toast('تعذّر تحميل مكتبة Excel');const m=BM,e=DB.cur,E=EMP(e),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('سجل الحركة',{views:[{rightToLeft:true}]});
+ ws.addRow(['التاريخ','اليوم','الوقت','الحركة','التفاصيل']);moves(m,e).forEach(x=>ws.addRow([x.d,DN[pd(x.d).getDay()],x.t,x.k,x.x]));ws.getRow(1).font={bold:true};[12,12,9,18,50].forEach((w,i)=>ws.getColumn(i+1).width=w);
+ try{await saveFile({filename:'سجل_حركة_'+(E.name||'موظف')+'_'+m+'.xlsx',data:await wb.xlsx.writeBuffer()});toast('تم حفظ الملف')}catch(x){toast('تعذّر حفظ الملف')}};
+const _b=V.bal;
+V.bal=()=>{let h=_b();const m=BM,e=DB.cur,S=lateStats(m,e),L=moves(m,e).slice(0,150);
+ h=h.replace('<th>تعويضي (س)</th>','<th>تعويضي (س)</th><th>تأخير (د)</th>').replace(/<tr><td>(\d{4}-\d{2}-\d{2})<\/td>[\s\S]*?<\/tr>/g,(row,d)=>{const x=lateMin(d,e);return row.replace(/<td>(?:(?!<td>)[\s\S])*<\/td><\/tr>$/,c=>`<td>${x?'<span class="tag bad">'+x+'</span>':'—'}</td>`+c)});
+ return h+`<div class="grid"><div class="card stat r"><b>${S.n}</b><span>مرات التأخير بعد ${LATE()}</span></div><div class="card stat r"><b>${S.mi}</b><span>مجموع دقائق التأخير</span></div></div>
+ <h2>سجل الحركة — ${ML(m)}</h2><div class="card"><button class="btn gold sm" onclick="mxExp()">حفظ السجل Excel</button><div class="tbl" style="margin-top:8px"><table><tr><th>التاريخ</th><th>الوقت</th><th>الحركة</th><th>التفاصيل</th></tr>${L.map(x=>`<tr><td>${x.d}</td><td>${x.t||'—'}</td><td><span class="tag ${x.c}">${esc(x.k)}</span></td><td style="white-space:normal">${esc(x.x)||'—'}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">لا توجد حركات</td></tr>'}</table></div></div>`};
+
+/* ===== ملخص اليوم + بطاقات الإعدادات ===== */
+function sumToday(){const t=today();let P=0,Lt=0,N=0;
+ const rows=DB.emps.map(e=>{const a=A(t,e.id)||{},s=st(t,e.id),lm=lateMin(t,e.id);if(a.in)P++;if(lm>0)Lt++;if(!a.in&&!DB.lv[e.id+'|'+t]&&!off(t))N++;
+  return`<tr><td>${esc(e.name)}</td><td><span class="tag ${tagc(s)}">${s||'لم يسجّل'}</span></td><td>${a.in||'—'}</td><td>${lm?'<span class="tag bad">'+lm+' د</span>':'—'}</td></tr>`}).join('');
+ return`<h2>ملخص اليوم</h2><div class="grid"><div class="card stat"><b>${P}</b><span>حاضرون</span></div><div class="card stat r"><b>${Lt}</b><span>متأخرون</span></div><div class="card stat g"><b>${N}</b><span>لم يسجّلوا بعد</span></div></div><div class="card tbl"><table><tr><th>الموظف</th><th>الحالة</th><th>الدخول</th><th>التأخير</th></tr>${rows}</table></div>`}
+const _t=V.today;
+V.today=()=>{if(isAdmin())return sumToday()+_t();const m=lateMin(today(),ME);return(m?`<div class="card" style="border:2px solid var(--ruby)">⏰ سُجّل حضورك اليوم متأخراً <b>${m}</b> دقيقة بعد ${LATE()}</div>`:'')+_t()};
+const ck=(k,l)=>`<label style="display:block"><input type="checkbox" style="width:auto" ${pref()[k]?'checked':''} onchange="mxP('${k}',this.checked?1:0)"> ${l}</label>`;
+const sndCard=()=>`<div class="card"><b>التنبيهات على هذا الجهاز</b>${ck('snd','نغمة صوتية عند كل إشعار')}${ck('sys','رسالة تنبيه على الهاتف')}${ck('say','قراءة صوتية للتنبيهات المهمة')}<div class="row" style="margin-top:8px"><button class="btn gold" onclick="mxPerm()">تفعيل إشعارات الهاتف</button><button class="btn ghost" onclick="mxTest()">تجربة تنبيه</button></div><p class="mut">تصلك التنبيهات والتطبيق مفتوح أو في الخلفية. للإشعار والتطبيق مغلق تماماً يلزم خادم إشعارات (FCM).</p></div>`;
+const lateCard=()=>`<div class="card"><b>التأخير والتذكيرات</b><div class="row"><div><label>بداية الدوام (التأخير بعدها)</label><input type="time" value="${LATE()}" onchange="DB.cfg.late=this.value||'08:30';save()"></div><div><label>سماح بالدقائق</label><input type="number" min="0" value="${GR()}" onchange="DB.cfg.grace=+this.value||0;save()"></div></div><label style="display:block"><input type="checkbox" style="width:auto" ${DB.cfg.rem===false?'':'checked'} onchange="DB.cfg.rem=this.checked;save()"> تذكير الموظف بالحضور والانصراف</label></div>`;
+const _s=V.set,_a=V.acc;
+V.set=()=>{const h=_s();return isAdmin()?h+lateCard()+sndCard():h};
+V.acc=()=>_a()+sndCard();
+
+/* ===== الربط ===== */
+const _r=render;
+render=function(){_r();
+ if(!authed&&CU){try{CU()}catch(e){}CU=null}
+ if(authed&&ready){chatWatch();
+  if(('Notification' in window)&&Notification.permission==='default'&&once('ask'))ask('تفعيل إشعارات الهاتف حتى تصلك التبليغات والتذكيرات؟',{ok:'تفعيل'}).then(o=>{if(o)Notification.requestPermission()})}};
+render();
+})();
+</script>
+                                                                                                                      </script>
 </body>
 </html>
