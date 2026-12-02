@@ -678,33 +678,12 @@ const _toast=toast;
 function notify(title,body,p){_toast(title+': '+body);beep(p);vib(p);sys(title,body);say(title+'. '+body)}
 toast=function(m){if(/^📢/.test(m))return notify('تبليغ جديد',m.replace(/^📢\s*/,''),1);_toast(m);beep(0);vib(0)};
 window.mxP=(k,v)=>setP(k,v);
-window.noPerm = async () => {
-  try {
-    const cap = window.Capacitor;
-    const ln = cap && cap.Plugins && cap.Plugins.LocalNotifications;
-    if (ln && typeof ln.requestPermissions === 'function') {
-      const res = await ln.requestPermissions();
-      const granted = res && (res.display === 'granted' || res.granted === true);
-      return toast(granted ? 'تم تفعيل إشعارات التطبيق' : 'لم يتم منح إذن الإشعارات');
-    }
-  } catch (e) {}
-
-  if (!('Notification' in window)) {
-    const p = pref();
-    p.snd = true;
-    p.sys = true;
-    setP(p);
-    beep(1);
-    vib([100, 50, 100]);
-    return toast('تم تفعيل التنبيهات الصوتية والاهتزاز داخل التطبيق (إشعارات النظام في APK تتطلب FCM)');
-  }
-
-  try {
-    const perm = await Notification.requestPermission();
-    toast(perm === 'granted' ? 'تم تفعيل إشعارات الهاتف' : 'لم يتم السماح، فعلها من إعدادات المتصفح');
-  } catch (e) {
-    toast('تعذر طلب إذن الإشعارات على هذا الجهاز');
-  }
+window.mxTest=()=>{ac();notify('تجربة','هذا تنبيه تجريبي',1)};
+window.mxPerm=async()=>{
+ try{const Cap=window.Capacitor,LN=Cap&&Cap.Plugins&&Cap.Plugins.LocalNotifications;
+  if(LN&&LN.requestPermissions){const r=await LN.requestPermissions();return toast(r&&r.display==='granted'?'تم تفعيل إشعارات التطبيق':'لم يتم منح الإذن')}}catch(e){}
+ if(!('Notification' in window)){ac();setP('snd',1);beep(1);vib(1);return toast('هذا الجهاز لا يدعم إشعارات النظام، فُعّل الصوت والاهتزاز داخل التطبيق')}
+ try{const r=await Notification.requestPermission();toast(r==='granted'?'تم تفعيل إشعارات الهاتف':'لم يتم السماح، فعّلها من إعدادات المتصفح')}catch(e){toast('تعذّر طلب الإذن')}
 };
 
 
