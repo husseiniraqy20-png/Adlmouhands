@@ -707,8 +707,7 @@ window.noPerm = async () => {
   }
 };
 
-window.mxPerm=async()=>{try{const Cap=window.Capacitor,LN=Cap&&Cap.Plugins&&Cap.Plugins.LocalNotifications;if(LN){await LN.requestPermissions();return toast('تم طلب إذن الإشعارات')}
- if(!('Notification' in window))return toast('هذا المتصفح لا يدعم الإشعارات');const r=await Notification.requestPermission();toast(r==='granted'?'تم تفعيل إشعارات الهاتف':'لم يتم السماح، فعّلها من إعدادات المتصفح')}catch(e){toast('تعذّر تفعيل الإشعارات')}};
+
 
 /* ===== التقاط الأحداث الجديدة ===== */
 const _put=put;
