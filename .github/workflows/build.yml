@@ -29,10 +29,12 @@ jobs:
           curl -sL https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js -o www/firebase-app-compat.js
           curl -sL https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js -o www/firebase-auth-compat.js
           curl -sL https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js -o www/firebase-firestore-compat.js
-          npm install @capacitor/filesystem@6 @capacitor/share@6
+          npm install @capacitor/filesystem@6 @capacitor/share@6 @capacitor/push-notifications
 
           npx cap init "تطبيق قسم الإعلام" "com.almuhandis.media" --web-dir www
           npx cap add android
+          mkdir -p android/app
+          cp google-services.json android/app/google-services.json
           npx cap sync android
           sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" \/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" \/>/' android/app/src/main/AndroidManifest.xml
           cd android
