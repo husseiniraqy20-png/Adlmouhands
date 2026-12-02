@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "50676622106",
+    "project_id": "hashd-martyrs",
+    "storage_bucket": "hashd-martyrs.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:50676622106:android:1d624649c983bf2bce42a3",
+        "android_client_info": {
+          "package_name": "com.almuhandis.media"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDE3WF7BE9tk1ypRN8-X_fDR9HmB0-JzgM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:50676622106:android:79e0722d3adb615ece42a3",
+        "android_client_info": {
+          "package_name": "com.nabd.nabd"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDE3WF7BE9tk1ypRN8-X_fDR9HmB0-JzgM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:50676622106:android:8cbcceb11a71faa1ce42a3",
+        "android_client_info": {
+          "package_name": "iq.hashd.hashd_martyrs"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDE3WF7BE9tk1ypRN8-X_fDR9HmB0-JzgM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
