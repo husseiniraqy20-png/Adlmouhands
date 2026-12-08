@@ -1136,6 +1136,53 @@ render=function(){_r();try{dec();theme();
 render();
 })();
 </script>
-                                                                                                                
+   <!-- ===== الصق هذا الملف كاملاً قبل </body> وبعد كل الوحدات السابقة (آخر شيء في الملف) ===== -->
+<script>
+(function(){
+if(window.__x6)return;window.__x6=1;
+
+/* ===== 1) هيدر مضغوط بسطر واحد ===== */
+const css=document.createElement('style');css.textContent=`
+header{flex-wrap:nowrap!important;gap:8px!important;padding:6px 10px!important;min-height:0!important}
+header img{width:38px!important;height:38px!important;flex:0 0 38px!important;border-width:1.5px!important}
+header>div{min-width:0!important;flex:1 1 auto!important}
+header h1{font-size:14px!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;line-height:1.3!important}
+header small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px!important;line-height:1.3}
+header>span[style*="flex:1"]{display:none!important}
+header select{max-width:32vw!important;min-width:0;font-size:12px!important;padding:4px 6px!important;flex:0 1 auto!important}
+header .btn.sm{padding:4px 9px!important;font-size:12px!important;flex:0 0 auto!important;white-space:nowrap}
+#x5th{padding:3px 8px!important}
+/* الشريط العلوي أصغر قليلاً */
+nav{padding:6px 4px 2px!important}
+nav button{flex:0 0 62px!important}
+.x5t{width:38px!important;height:38px!important;border-radius:12px!important}
+nav .x5t svg{width:20px!important;height:20px!important}
+/* ===== 2) الهيكلية: تتمركز وتتكيّف مع عرض الشاشة ===== */
+.ocw{overflow-x:auto;padding:10px 0 18px!important;text-align:center}
+.oc{min-width:0!important;width:max-content!important;margin:0 auto!important}
+.nd{width:132px!important;padding:30px 4px 8px!important}
+.nd b{font-size:12px!important}
+.nd small{font-size:10px!important}
+.oc li{padding:20px 5px 0!important}
+`;document.head.appendChild(css);
+
+/* ===== تحديث ارتفاع الهيدر + احتواء الشجرة في الشاشة ===== */
+function fixHdr(){const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')}
+function fitOrg(){const w=document.querySelector('.ocw'),o=w&&w.querySelector('.oc');if(!o)return;
+ o.style.zoom=1;const need=o.scrollWidth,avail=w.clientWidth-6;
+ if(need>0){const z=Math.max(.3,Math.min(1,avail/need));o.style.zoom=z}
+ w.scrollLeft=0}
+
+/* عند حفظ الهيكلية كصورة: بدون تصغير */
+const _o=window.x5Org;
+if(_o)window.x5Org=async function(){const o=document.querySelector('.oc'),z=o?o.style.zoom:'';if(o)o.style.zoom=1;try{await _o()}finally{if(o)o.style.zoom=z}};
+
+const _r=render;
+render=function(){_r();setTimeout(()=>{fixHdr();fitOrg()},60);setTimeout(()=>{fixHdr();fitOrg()},400)};
+addEventListener('resize',()=>{fixHdr();fitOrg()});
+addEventListener('orientationchange',()=>setTimeout(()=>{fixHdr();fitOrg()},300));
+render();
+})();
+</script>                                                                                                             
 </body>
 </html>
