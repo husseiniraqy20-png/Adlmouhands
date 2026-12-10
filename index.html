@@ -331,7 +331,7 @@ const sj=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Ob
 const nm=o=>JSON.parse(JSON.stringify(o));
 function fbInit(){if(fbDb)return true;if(!window.firebase)return false;try{firebase.initializeApp(firebaseConfig);fbAuth=firebase.auth();fbDb=firebase.firestore();try{fbDb.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}return true}catch(e){fbDb=null;return false}}
 async function onUser(user){if(!user){authed=false;ME=null;unlisten();render();return}
- try{if(user.email===ADMIN_EMAIL)ME='admin';else{const s=await fbDb.doc('uids/'+user.uid).get();if(!s.exists)throw{code:'inactive'};ME=s.data().e}}
+ try{if(user.email===ADMIN_EMAIL)ME='admin';else{let c=null;try{c=localStorage.getItem('mxME_'+user.uid)}catch(_){}try{const s=await fbDb.doc('uids/'+user.uid).get();if(!s.exists)throw{code:'inactive'};ME=s.data().e;try{localStorage.setItem('mxME_'+user.uid,ME)}catch(_){}}catch(e){if(e&&e.code==='unavailable'&&c)ME=c;else throw e}}}
  catch(e){toast(e&&e.code==='unavailable'?'لا يوجد اتصال بالإنترنت':'هذا الحساب غير مفعّل لدى المدير');try{await fbAuth.signOut()}catch(_){}return}
  authed=true;view='today';listen();watch();render()}
 function unlisten(){UNS.forEach(f=>{try{f()}catch(e){}});UNS=[];ready=false;SYNC={};FIRST=new Set()}
@@ -939,7 +939,7 @@ const unread=()=>!authed||!ready?0:isAdmin()?SV.filter(x=>x.st==='new').length+p
 function brand(){const n=unread();document.title=(n?'('+n+') ':'')+NAME();const h=document.querySelector('header h1');if(h&&h.textContent!==NAME())h.textContent=NAME();const l=document.querySelector('.login h2');if(l)l.textContent=NAME();const m=document.querySelector('meta[name=apple-mobile-web-app-title]');if(m)m.content=NAME();const s=document.querySelector('header small');if(s)s.textContent='إدارة الحضور والمهام والخدمات الإعلامية'}
 TABS.splice(Math.max(0,TABS.findIndex(t=>t[0]==='emp')),0,['soc','','التواصل'],['org','','الهيكلية'],['svc','','طلبات الخدمة'],['perm','','الصلاحيات']);
 let LV='';const _r=render;
-render=function(){forceP();if(authed&&ready&&!can(view))view='today';_r();brand();
+render=function(){if(authed&&ready&&!can(view))view='today';_r();brand();
  if(!authed&&SU){SU();SU=null;SV=[]}
  if(!authed||!ready)return;
  document.querySelectorAll('#nav button').forEach(b=>{const m=(b.getAttribute('onclick')||'').match(/view='(\w+)'/);if(!m)return;const t=m[1];if(!can(t)){b.remove();return}const i=b.querySelector('i');if(i&&IC[t])i.innerHTML=svg(t);if(t==='svc'&&isAdmin()){const n=SV.filter(x=>x.st==='new').length;if(n&&!b.querySelector('.bdg'))b.insertAdjacentHTML('beforeend','<span class="bdg">'+n+'</span>')}});
@@ -1183,6 +1183,102 @@ addEventListener('resize',()=>{fixHdr();fitOrg()});
 addEventListener('orientationchange',()=>setTimeout(()=>{fixHdr();fitOrg()},300));
 render();
 })();
-</script>                                                                                                             
+</script>
+ <!-- ===== المرحلة 1 (x7): الصق هذا الملف كاملاً قبل </body> وبعد وحدة x6 (آخر شيء في الملف) ===== -->
+<script>
+(function(){
+if(window.__x7)return;window.__x7=1;
+window.MX={ver:'7.0-phase1'};
+
+/* ===== 1) نظام تصميم موحّد (Tokens) ===== */
+const css=document.createElement('style');css.textContent=`
+:root{--r:14px;--sp:12px;--sh:0 2px 12px rgba(11,79,86,.08)}
+.card{border-radius:var(--r)!important;box-shadow:var(--sh)}
+.btn{border-radius:12px!important;min-height:38px}
+.btn.sm{min-height:30px}
+input,select,textarea{border-radius:10px!important;min-height:40px}
+h2{margin-top:8px!important}
+.tag{font-weight:600}
+table th{position:sticky;top:0;background:var(--card)}
+#x7o{position:fixed;inset-inline:0;top:0;z-index:50;background:#C81D25;color:#fff;text-align:center;font-size:12px;padding:3px;display:none}
+#x7b .x5t{--c1:#94a3b8;--c2:#475569;--c3:#1e293b}
+#x7m{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:flex-end}
+#x7m>div{background:var(--card);width:100%;max-height:75vh;overflow:auto;border-radius:20px 20px 0 0;padding:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;animation:x5in .25s both}
+#x7m button{background:none;border:1px solid var(--bd);border-radius:14px;padding:8px 2px;color:var(--tx);font-size:11px;position:relative}
+#x7m button.on{border-color:var(--gold);background:rgba(198,156,58,.15)}
+#x7m i{display:block;font-style:normal}
+`;document.head.appendChild(css);
+
+/* ===== 2) حاجز أخطاء: شاشة معطوبة لا تُسقط التطبيق ===== */
+Object.keys(V).forEach(k=>{const f=V[k];V[k]=function(){try{return f.apply(this,arguments)}catch(e){console.error('view '+k,e);return'<div class="card empty">تعذّر عرض هذه الشاشة، حدّث الصفحة وأعد المحاولة</div>'}}});
+
+/* ===== 3) شريط حالة الاتصال ===== */
+const ob=document.createElement('div');ob.id='x7o';ob.textContent='أنت بلا اتصال — تُحفظ بياناتك على الجهاز وتُرفع تلقائياً عند عودة الإنترنت';document.body.appendChild(ob);
+const net=()=>{ob.style.display=navigator.onLine?'none':'block'};addEventListener('online',net);addEventListener('offline',net);net();
+
+/* ===== 4) تجميع التبويبات: 5 رئيسية + «المزيد» ===== */
+const PA=['today','sup','req','chat','rep'],PE=['today','ach','req','chat','bal'];
+const vw=b=>((b.getAttribute('onclick')||'').match(/view='(\w+)'/)||[])[1];
+function more(){const n=$('nav');if(!n||!authed||!ready)return;
+ const P=isAdmin()?PA:PE,bs=[...n.querySelectorAll('button')],rest=bs.filter(b=>{const t=vw(b);return t&&!P.includes(t)});
+ if(rest.length<2)return;
+ rest.forEach(b=>b.style.display='none');
+ const badge=rest.reduce((a,b)=>a+(+((b.querySelector('.bdg')||{}).textContent)||0),0),act=rest.some(b=>b.classList.contains('on'));
+ const m=document.createElement('button');m.id='x7b';m.className=act?'on':'';
+ m.innerHTML='<i><span class="x5t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span></i>المزيد'+(badge?'<span class="bdg">'+badge+'</span>':'');
+ m.onclick=()=>{const o=document.createElement('div');o.id='x7m';const g=document.createElement('div');
+  rest.forEach(b=>{const c=document.createElement('button');c.className=b.classList.contains('on')?'on':'';c.innerHTML=b.innerHTML;c.onclick=()=>{o.remove();b.click()};g.appendChild(c)});
+  o.appendChild(g);o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)};
+ n.appendChild(m)}
+
+/* ===== الربط (لفّة واحدة فقط) ===== */
+const _r=render;
+render=function(){_r();try{more()}catch(e){console.error('x7',e)}};
+render();
+})();
+</script>
+<!-- ===== x8: إصلاحات — الصق هذا الملف كاملاً قبل </body> وبعد x7 (آخر شيء) ===== -->
+<script>
+(function(){
+if(window.__x8)return;window.__x8=1;
+window.MX=Object.assign(window.MX||{},{fix:'x8'});
+
+/* 1) الأدمن لا يسجّل حضور الموظف المحدّد تلقائياً من جهازه */
+const _ap=autoPunch;
+autoPunch=function(){if(isAdmin())return;return _ap.apply(this,arguments)};
+
+/* 2) إصلاح تفعيل الإشعارات (النسخة المكرّرة كانت تلغي المسار الصحيح) */
+window.mxPerm=async()=>{
+ const P=(window.Capacitor&&Capacitor.Plugins)||{};
+ try{
+  if(P.PushNotifications&&window.initFCM)await window.initFCM();
+  if(P.LocalNotifications&&P.LocalNotifications.requestPermissions){
+   const r=await P.LocalNotifications.requestPermissions();
+   return toast(r&&r.display==='granted'?'تم تفعيل إشعارات التطبيق':'لم يتم منح الإذن')}
+  if(P.PushNotifications)return toast('تم طلب تفعيل إشعارات النظام');
+  if(!('Notification' in window)){if(window.mxP){mxP('snd',1);mxP('sys',1)}return toast('هذا الجهاز لا يدعم إشعارات النظام، فُعّل الصوت والاهتزاز داخل التطبيق')}
+  const r=await Notification.requestPermission();
+  toast(r==='granted'?'تم تفعيل إشعارات الهاتف':'لم يتم السماح، فعّلها من إعدادات المتصفح')
+ }catch(e){toast('تعذّر طلب الإذن')}
+};
+
+/* 3) حد حجم ملف المحادثة: 600KB كانت تتجاوز حد مستند Firestore بعد base64 */
+const _xf=window.XF;
+if(_xf)window.XF=function(i,im){const f=i.files&&i.files[0];
+ if(!im&&f&&f.size>450000){i.value='';return toast('الحد الأقصى للملف 450 كيلوبايت')}
+ return _xf.apply(this,arguments)};
+
+/* 4) تحصين المحادثة من حقن HTML في الصور والملفات */
+function hard(){const c=$('chL');if(!c)return;
+ c.querySelectorAll('*').forEach(e=>{
+  if(e.tagName==='A'&&e.getAttribute('href')==='#'&&/^XCD\('/.test(e.getAttribute('onclick')||''))return;
+  [...e.attributes].forEach(a=>{if(/^on/i.test(a.name))e.removeAttribute(a.name)})});
+ c.querySelectorAll('script,iframe,object,embed,svg,link,style').forEach(e=>e.remove());
+ c.querySelectorAll('img').forEach(i=>{if(!/^data:image\/(jpeg|png|webp|gif);base64,/i.test(i.getAttribute('src')||''))i.remove()});
+ c.querySelectorAll('a[download]').forEach(a=>{if(!/^data:/i.test(a.getAttribute('href')||''))a.remove()})}
+new MutationObserver(hard).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+
 </body>
 </html>
