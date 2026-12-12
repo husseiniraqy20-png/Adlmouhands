@@ -1392,6 +1392,102 @@ render=function(){ADT.forEach(t=>{const i=TABS.findIndex(x=>x[0]===t[0]);if(i>=0
 render();
 })();
 </script>
+<!-- ===== x10: الصق هذا الملف كاملاً قبل </body> وبعد x9 (آخر شيء في الملف) ===== -->
+<script>
+(function(){
+if(window.__x10)return;window.__x10=1;
+const Ad=()=>isAdmin(),ALB='ادارة_الاعلام';
+const AP=()=>Object.assign({n:'المهندس حسين الزيدي',t:'المدير الرئيسي',ph:''},DB.cfg.adm||{});
+const H=t=>`<h2>${t}</h2>`,Q=id=>{const e=$(id);return e?e.value.trim():''};
+const css=document.createElement('style');css.textContent='#mcCard.sh-r .m10v{border-radius:90px!important}#mcCard.sh-s .m10v{border-radius:0!important}';document.head.appendChild(css);
+
+/* ===== 1) الوقت من الخادم ===== */
+let OFF=null;
+async function sync(){if(OFF!==null||sync.b||!fbDb||!authed||!fbAuth.currentUser||!navigator.onLine)return;if(Date.now()-(sync.t||0)<30000)return;sync.b=1;sync.t=Date.now();
+ try{const r=fbDb.doc('srvtime/'+fbAuth.currentUser.uid),a=Date.now();await r.set({t:firebase.firestore.FieldValue.serverTimestamp()});const s=await r.get({source:'server'}),b=Date.now();OFF=s.data().t.toMillis()-(a+b)/2}catch(e){}sync.b=0}
+const sNow=()=>new Date(Date.now()+(OFF||0));
+
+/* ===== 2) كشف قفزات GPS المشبوهة ===== */
+const SUS={v:0,t:0};let LP=null;
+function gpsWatch(){if(!navigator.geolocation||gpsWatch.on)return;gpsWatch.on=1;
+ navigator.geolocation.watchPosition(p=>{const c=p.coords,t=Date.now();let s=0;
+  if(LP){const dt=(t-LP.t)/1000,dd=dist(LP.a,LP.b,c.latitude,c.longitude);if(dt>0&&dt<600&&dd>300&&dd/dt>70)s=1}
+  LP={a:c.latitude,b:c.longitude,t};if(s){SUS.v=1;SUS.t=t}else if(SUS.v&&t-SUS.t>600000)SUS.v=0},()=>{},{enableHighAccuracy:true,maximumAge:5000})}
+
+/* ===== تسجيل الحضور بوقت الخادم ===== */
+rec=function(k,d,man){if(!DB.cur)return toast('أضف موظفاً أولاً');
+ if(!isAdmin()&&OFF!==null&&Math.abs(OFF)>180000)return toast('ساعة جهازك تختلف عن الخادم أكثر من 3 دقائق. فعّل الوقت التلقائي ثم أعد المحاولة');
+ const n0=sNow(),t=ld(n0),n=hm(n0),key=DB.cur+'|'+t;
+ if(k==='in'){if(DB.att[key])return;DB.att[key]={in:n,d:Math.round(d)}}else{if(!DB.att[key])return;DB.att[key].out=n}
+ const a=DB.att[key];if(man)a.m=1;if(SUS.v)a.sus=1;if(OFF===null)a.nv=1;
+ save();toast((k==='in'?'تم تسجيل الحضور ':'تم تسجيل الانصراف ')+n);
+ if(k==='in'&&!off(t)){const lm=tm(n)-tm(DB.cfg.late||'08:30')-(+DB.cfg.grace||0);if(lm>0)toast('تنبيه: حضورك متأخر '+lm+' دقيقة')}
+ render()};
+
+/* ===== 3) الحفظ المباشر في معرض الصور ===== */
+const b2d=(d,m)=>new Promise((ok,no)=>{const b=d instanceof Blob?d:new Blob([d],{type:m||'image/png'}),r=new FileReader();r.onloadend=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
+async function toGallery(req){const Cap=window.Capacitor,im=/\.(png|jpe?g)$/i.test(req.filename),vd=/\.mp4$/i.test(req.filename);
+ if(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform()){const M=(Cap.Plugins||{}).Media;if(!M||!(im||vd))return false;
+  try{const path=await b2d(req.data,req.mime);let al=null;
+   try{let r=await M.getAlbums();al=(r.albums||[]).find(a=>a.name===ALB);if(!al){await M.createAlbum({name:ALB});r=await M.getAlbums();al=(r.albums||[]).find(a=>a.name===ALB)}}catch(e){}
+   const o={path};if(al)o.albumIdentifier=al.identifier;await(vd?M.saveVideo(o):M.savePhoto(o));toast('تم الحفظ في معرض الصور (ألبوم '+ALB+')');return true}catch(e){return false}}
+ if(im&&navigator.canShare){try{const f=new File([req.data],req.filename,{type:req.mime||'image/png'});if(navigator.canShare({files:[f]})){await navigator.share({files:[f]});return true}}catch(e){if(e&&e.name==='AbortError')return true}}
+ return false}
+const _sf=saveFile;
+saveFile=async function(req){try{if(await toGallery(req))return}catch(e){}return _sf(req)};
+window.x10Test=async()=>{const c=document.createElement('canvas');c.width=600;c.height=400;const g=c.getContext('2d');g.fillStyle='#0B4F56';g.fillRect(0,0,600,400);g.fillStyle='#C69C3A';g.font='bold 40px Cairo,Arial';g.textAlign='center';g.fillText('اختبار المعرض',300,210);
+ const b=await new Promise(r=>c.toBlob(r,'image/png'));await saveFile({filename:'اختبار_المعرض.png',data:b,mime:'image/png'})};
+
+/* ===== 4) ملف المدير الرئيسي ===== */
+V.adm=()=>{if(!Ad())return'<div class="card empty">للمدير الرئيسي فقط</div>';const p=AP(),a=p.ph?`<img class="av" src="${p.ph}" alt="">`:`<div class="av">${esc(p.n[0])}</div>`;
+ return H('ملف المدير الرئيسي')+`<div class="card prof">${a}<div><b>${esc(p.n)}</b><div class="mut">${esc(p.t)}</div><div class="mut" dir="ltr" style="text-align:right">ddr5</div></div></div>
+ <div class="card"><label>الاسم الذي يظهر في التقارير</label><input id="x10n" value="${esc(p.n)}"><label>الصفة</label><input id="x10t" value="${esc(p.t)}"><div class="row"><span class="pk btn gold">تغيير الصورة<input type="file" accept="image/*" onchange="x10Ph(this)"></span><button class="btn" onclick="x10AS()">حفظ</button></div></div>
+ <div class="card"><b>كلمة مرور المدير الرئيسي</b><label>الحالية</label><input id="cp" type="password" dir="ltr"><label>الجديدة (6 أحرف فأكثر)</label><input id="np" type="password" dir="ltr"><button class="btn" onclick="chPw()">تحديث</button></div>
+ <div class="card"><b>معرض الصور</b><p class="mut">اضغط للتأكد أن الحفظ المباشر يعمل على جهازك.</p><button class="btn gold" onclick="x10Test()">اختبار الحفظ في المعرض</button></div>`};
+window.x10AS=()=>{if(!adm())return;const a=DB.cfg.adm=DB.cfg.adm||{};a.n=Q('x10n')||'المهندس حسين الزيدي';a.t=Q('x10t')||'المدير الرئيسي';save();toast('تم الحفظ');render()};
+window.x10Ph=i=>{const f=i.files[0];i.value='';if(!f||!adm())return;const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const q=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=240;c.getContext('2d').drawImage(im,(im.width-q)/2,(im.height-q)/2,q,q,0,0,240,240);(DB.cfg.adm=DB.cfg.adm||{}).ph=c.toDataURL('image/jpeg',.85);URL.revokeObjectURL(u);save();render()};im.onerror=()=>toast('تعذّر قراءة الصورة');im.src=u};
+
+/* ===== 5) شاشة الأمان ===== */
+V.sec=()=>{if(!Ad())return'<div class="card empty">للمدير الرئيسي فقط</div>';
+ const L=Object.entries(DB.att).filter(([k,v])=>v.sus||v.nv||v.m).sort((a,b)=>b[0].split('|')[1].localeCompare(a[0].split('|')[1])).slice(0,100);
+ return H('الأمان والتدقيق')+`<div class="card"><b>مزامنة الوقت مع الخادم</b><p class="mut">${OFF===null?'لم يتم التحقق بعد (يتطلب اتصالاً)':'فرق ساعة هذا الجهاز عن الخادم: '+Math.round(OFF/1000)+' ثانية'}</p></div>
+ <div class="card tbl"><table><tr><th>الموظف</th><th>التاريخ</th><th>دخول</th><th>خروج</th><th>الملاحظات</th></tr>${L.map(([k,v])=>{const p=k.split('|');return`<tr><td>${esc(EMP(p[0]).name||'—')}</td><td>${p[1]}</td><td>${v.in||'—'}</td><td>${v.out||'—'}</td><td>${v.sus?'<span class="tag bad">قفزة موقع مشبوهة</span> ':''}${v.nv?'<span class="tag wip">وقت غير موثّق</span> ':''}${v.m?'<span class="tag">يدوي</span>':''}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">لا توجد تسجيلات مشبوهة</td></tr>'}</table></div>`};
+
+/* ===== 6) لمسات إبداعية لبطاقة الشهيد ===== */
+const h2c=()=>new Promise((ok,no)=>{if(window.html2canvas)return ok();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+const VERSE='﴿ وَلَا تَحْسَبَنَّ الَّذِينَ قُتِلُوا فِي سَبِيلِ اللَّهِ أَمْوَاتًا ۚ بَلْ أَحْيَاءٌ عِندَ رَبِّهِمْ يُرْزَقُونَ ﴾';
+function cardY(){const r=$('mcApp');if(!r||r.querySelector('#x10c'))return;const c=r.querySelector('#mcCard');if(!c)return;
+ const d=document.createElement('details');d.className='card';d.id='x10c';d.open=true;
+ d.innerHTML=`<summary>🌟 لمسات إبداعية</summary><div class="row" style="margin-top:8px"><select id="y1"><option value="">بلا إطار</option><option value="g">إطار ذهبي</option><option value="d">إطار مزدوج</option><option value="c">زوايا مزخرفة</option></select><button class="btn ghost sm" id="y7">الآية الكريمة بدل النص</button></div><div class="row" style="margin-top:8px">${[['y2','أشعة ضوء'],['y3','بتلات شقائق النعمان'],['y4','تعتيم حواف الصورة'],['y5','شريط علم العراق']].map(a=>`<label style="flex:0;white-space:nowrap"><input type="checkbox" id="${a[0]}" style="width:auto"> ${a[1]}</label>`).join('')}</div><div class="row" style="margin-top:8px"><select id="y8"><option value="1">دقة عادية</option><option value="2" selected>دقة عالية</option></select><button class="btn gold" id="y9">📥 حفظ في معرض الصور</button><button class="btn" id="ya">مشاركة</button></div>`;
+ r.insertBefore(d,r.children[1]);const q=i=>d.querySelector('#'+i),gold=()=>getComputedStyle(c).getPropertyValue('--gold').trim()||'#d4b06a';
+ const lay=(id,html,first)=>{const o=c.querySelector('#'+id);if(o)o.remove();if(!html)return;const w=document.createElement('div');w.id=id;w.className='m10';w.style.cssText='position:absolute;inset:0;pointer-events:none';w.innerHTML=html;first?c.insertBefore(w,c.querySelector('.m-hd')):c.appendChild(w)};
+ const sv=h=>`<svg width="1080" height="1350" viewBox="0 0 1080 1350" style="position:absolute;inset:0">${h}</svg>`;
+ const corner=g=>{const p=`<path d="M30 130V30H130" fill="none" stroke="${g}" stroke-width="5"/><circle cx="30" cy="30" r="8" fill="${g}"/><path d="M48 130V48H130" fill="none" stroke="${g}" stroke-width="1.5" opacity=".6"/>`;return sv(`<g>${p}</g><g transform="translate(1080 0) scale(-1 1)">${p}</g><g transform="translate(0 1350) scale(1 -1)">${p}</g><g transform="translate(1080 1350) scale(-1 -1)">${p}</g>`)};
+ q('y1').onchange=e=>{const v=e.target.value,g=gold();lay('x10f',v==='g'?`<div style="position:absolute;inset:16px;border:4px solid ${g};border-radius:6px"></div>`:v==='d'?`<div style="position:absolute;inset:16px;border:3px solid ${g};border-radius:6px"></div><div style="position:absolute;inset:30px;border:1px solid ${g};border-radius:4px;opacity:.7"></div>`:v==='c'?corner(g):'')};
+ q('y2').onchange=e=>{let s='';for(let i=0;i<24;i++){const a=i*15*Math.PI/180,b=(i*15+5)*Math.PI/180,R=900;s+=`<polygon points="540,488 ${540+R*Math.cos(a)},${488+R*Math.sin(a)} ${540+R*Math.cos(b)},${488+R*Math.sin(b)}" fill="rgba(255,255,255,.055)"/>`}lay('x10r',e.target.checked?sv(s):'',1)};
+ q('y3').onchange=e=>{let s='';for(let i=0;i<16;i++){const x=i%2?30+(i*37)%90:960+(i*29)%90,y=140+(i*83)%1050,sc=.6+(i%4)*.25;s+=`<g transform="translate(${x},${y}) rotate(${(i*47)%360}) scale(${sc})" opacity="${.45+(i%3)*.2}"><path d="M0-22C14-12 14 12 0 22C-14 12-14-12 0-22Z" fill="#c81d25"/><path d="M0-22C6-8 6 8 0 22" stroke="#7a0f17" stroke-width="2" fill="none"/></g>`}lay('x10p',e.target.checked?sv(s):'')};
+ q('y4').onchange=e=>{const s=c.querySelector('.m-stage'),o=s.querySelector('.m10v');if(o)o.remove();if(e.target.checked){const v=document.createElement('div');v.className='m10v';v.style.cssText='position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(0,0,0,0) 52%,rgba(0,0,0,.6) 100%)';s.appendChild(v)}};
+ q('y5').onchange=e=>lay('x10g',e.target.checked?'<div style="position:absolute;left:0;right:0;bottom:14px;height:12px;display:flex;flex-direction:column"><i style="flex:1;background:#ce1126"></i><i style="flex:1;background:#fff"></i><i style="flex:1;background:#000"></i></div>':'');
+ q('y7').onclick=()=>{const t=c.querySelector('.m-quote');if(!t)return;if(c.dataset.q0){t.textContent=c.dataset.q0;delete c.dataset.q0}else{c.dataset.q0=t.textContent;t.textContent=VERSE}};
+ const fname=()=>'بطاقة_'+((c.querySelector('.m-name')||{}).textContent||'شهيد').trim().replace(/\s+/g,'_')+'.png';
+ async function snap(sc){await h2c();const s=c.querySelector('.sel');if(s)s.classList.remove('sel');try{const cv=await html2canvas(c,{scale:sc,useCORS:true,backgroundColor:null,onclone:x=>{x.getElementById('mcCard').style.transform='none'}});return await new Promise(r=>cv.toBlob(r,'image/png'))}finally{if(s)s.classList.add('sel')}}
+ q('y9').onclick=async()=>{try{toast('جارٍ تجهيز الصورة...');await saveFile({filename:fname(),data:await snap(+q('y8').value),mime:'image/png'})}catch(e){toast('تعذّر الحفظ')}};
+ q('ya').onclick=async()=>{try{toast('جارٍ التجهيز...');const b=await snap(+q('y8').value),f=new File([b],fname(),{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else await saveFile({filename:fname(),data:b,mime:'image/png'})}catch(e){if(!e||e.name!=='AbortError')toast('تعذّرت المشاركة')}}}
+
+/* ===== الربط ===== */
+const CC={adm:['#fbbf24','#d97706','#92400e','🧑‍💼'],sec:['#94a3b8','#475569','#1e293b','🛡️']};
+const _r=render;
+render=function(){['adm','sec'].forEach(k=>{const i=TABS.findIndex(x=>x[0]===k);if(i>=0)TABS.splice(i,1)});
+ if(authed&&ME&&isAdmin())TABS.push(['adm','🧑‍💼','ملفي'],['sec','🛡️','الأمان']);
+ if(!isAdmin()&&(view==='adm'||view==='sec'))view='today';
+ _r();
+ try{if(!authed||!ready)return;sync();if(!isAdmin())gpsWatch();
+  if(isAdmin()){const h=document.querySelector('header small');if(h)h.textContent=AP().n+' · '+AP().t;
+   document.querySelectorAll('#nav button').forEach(b=>{const m=(b.getAttribute('onclick')||'').match(/view='(\w+)'/),c=m&&CC[m[1]],i=b.querySelector('i');if(c&&i&&!i.querySelector('.x5t'))i.innerHTML='<span class="x5t" style="--c1:'+c[0]+';--c2:'+c[1]+';--c3:'+c[2]+';font-size:19px">'+c[3]+'</span>'})}
+  if(view==='card')setTimeout(cardY,250)}catch(e){console.error('x10',e)}};
+render();
+})();
+</script>
 
 </body>
 </html>
