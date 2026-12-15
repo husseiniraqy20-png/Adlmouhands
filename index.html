@@ -1488,6 +1488,323 @@ render=function(){['adm','sec'].forEach(k=>{const i=TABS.findIndex(x=>x[0]===k);
 render();
 })();
 </script>
+<!-- ===== x11: قاعدة الشهداء + أثر الشهداء + متابعة المدير العام =====
+     الصق هذا الملف كاملاً قبل </body> وبعد وحدة x10 (آخر شيء في الملف) ===== -->
+<script>
+(function(){
+if(window.__x11)return;window.__x11=1;
+const Ad=()=>isAdmin(),T=()=>today(),H=t=>`<h2>${t}</h2>`,Q=id=>{const e=$(id);return e?e.value.trim():''};
+
+/* ===== تنسيقات ===== */
+const css=document.createElement('style');css.textContent=`
+.toast{z-index:80!important}
+#x11m{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.5);display:flex;align-items:flex-end}
+.x11s{background:var(--card);color:var(--tx);width:100%;max-width:680px;margin:0 auto;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));animation:x5in .25s both}
+.x11s h2{margin-top:0!important}
+.x11g{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.x11g>.w{grid-column:1/-1}
+#x11p{position:fixed;top:70px;inset-inline:16px;margin:auto;max-width:420px;background:var(--teal);color:#fff;padding:10px 14px;border-radius:10px;z-index:90;text-align:center}
+.x11c{cursor:pointer}
+`;document.head.appendChild(css);
+
+/* ===== أدوات ===== */
+const nz=s=>String(s==null?'':s).replace(/[\u064B-\u065F\u0670\u0640\u00A0\u200c\u200e\u200f]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/[ىئی]/g,'ي').replace(/ؤ/g,'و').replace(/ک/g,'ك').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/\s+/g,' ').trim().toLowerCase();
+const leap=y=>(y%4===0&&y%100!==0)||y%400===0,yr=d=>+String(d).slice(0,4);
+const AR=s=>String(s).replace(/\d/g,c=>'٠١٢٣٤٥٦٧٨٩'[c]);
+const iso=(y,m,d)=>{y=+y;m=+m;d=+d;if(m<1||m>12||d<1||d>31||y<1900)return'';return y+'-'+pad(m)+'-'+pad(d)};
+function pDate(v){if(v==null||v==='')return'';if(v instanceof Date)return isNaN(v)?'':v.toISOString().slice(0,10);
+ if(typeof v==='number'){if(v>1000&&v<90000)return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);return''}
+ const s=nz(v);let m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(m)return iso(m[3],m[2],m[1]);
+ m=s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);if(m)return iso(m[1],m[2],m[3]);if(/^\d{4,5}$/.test(s))return pDate(+s);return''}
+const cval=v=>{if(v&&typeof v==='object'&&!(v instanceof Date)){if(v.richText)return v.richText.map(t=>t.text).join('');if('result' in v)return v.result;if('text' in v)return v.text;return''}return v};
+const aud=a=>{try{fbDb.collection('aud').add({u:ME,a,ts:Date.now()})}catch(e){}};
+const errT=e=>toast(e&&e.code==='permission-denied'?'قواعد Firestore لا تسمح بهذا الإجراء. حدّث القواعد حسب الملف المرفق':'تعذّر التنفيذ ('+((e&&e.code)||'')+')');
+const cp=t=>{try{navigator.clipboard.writeText(t);toast('تم النسخ')}catch(e){toast('تعذّر النسخ')}};
+const prog=m=>{let p=$('x11p');if(!m){if(p)p.remove();return}if(!p){p=document.createElement('div');p.id='x11p';document.body.appendChild(p)}p.textContent=m};
+function sheet(h){let o=$('x11m');if(!o){o=document.createElement('div');o.id='x11m';o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)}o.innerHTML='<div class="x11s">'+h+'</div>'}
+window.x11X=()=>{const o=$('x11m');if(o)o.remove()};
+
+/* ===== الحقول ===== */
+const FL=[['n','الاسم الرباعي واللقب','t'],['m','اسم الأم الثلاثي','t'],['by','سنة الولادة','n'],['d','تاريخ الاستشهاد','d'],['u','اسم التشكيل','t'],['pl','محل الحادث','t'],['op','قاطع العمليات','t'],['g','المحافظة','t'],['res','محل السكن الحالي','t'],['q','القضاء','t'],['nh','الناحية','t'],['ml','المحلة','t'],['z','الزقاق','t'],['h','الدار','t'],['ms','الحالة الزوجية','t'],['w','اسم الزوجة','t'],['ch','عدد الأطفال','t'],['lm','أقرب نقطة دالة','t'],['ph','رقم الهاتف','t'],['nt','ملاحظات','t']];
+const SENS=['res','q','nh','ml','z','h','ms','w','ch','lm','ph'];
+const HN={};Object.entries({'ت':'no','اسم التشكيل':'u','الاسم الرباعي واللقب':'n','الاسم':'n','اسم الام الثلاثي':'m','اسم الام':'m','تولد':'by','تاريخ الحادث':'d','محل الحادث':'pl','قاطع العمليات':'op','المحافظه':'g','محل السكن الحالي':'res','القضاء':'q','الناحيه':'nh','محله':'ml','زقاق':'z','دار':'h','الحاله الزوجيه':'ms','اسم الزوجه':'w','عدد الاطفال':'ch','اقرب نقطه داله':'lm','رقم الهاتف':'ph'}).forEach(([k,v])=>HN[nz(k)]=v);
+
+/* ===== الصلاحيات ===== */
+const PK=[['mdb','عرض القاعدة'],['mdbX','البيانات الشخصية (هاتف/عنوان/عائلة)'],['mdbE','إضافة وتعديل'],['mdbD','حذف'],['mdbEx','تصدير'],['ath','عرض الزيارات'],['athE','إضافة وتعديل زيارات'],['athD','حذف زيارات']];
+const PDF={mdb:1,mdbX:0,mdbE:0,mdbD:0,mdbEx:0,ath:1,athE:1,athD:0};
+const DGK=[['dgAtt','الحضور والتأخير'],['dgPerf','التقييم والإنجازات'],['dgReq','طلبات الإجازات'],['dgMar','قاعدة الشهداء وأثر الشهداء'],['dgRep','تصدير التقارير']];
+const pv=(e,k)=>{const o=(DB.cfg.p11||{})[e];return o&&o[k]!==undefined?!!o[k]:!!PDF[k]};
+const pm=k=>Ad()||(!!ME&&pv(ME,k));
+const isDG=()=>!Ad()&&!!ME&&!!DB.cfg.dg&&DB.cfg.dg.e===ME;
+const dgp=k=>Ad()||(isDG()&&(DB.cfg.dg.p||{})[k]!==false);
+const okTab=k=>k==='mdb'?pm('mdb'):k==='ath'?pm('ath'):k==='dgv'?(isDG()||Ad()):true;
+
+/* ===== البيانات ===== */
+const MD={r:{},cm:{},ix:{},ie:{},is:{},bc:{},ann:null,meta:null,u:null,ld:0,L:[]};
+const VS={L:[],u:null,ld:0};
+const DGS={u:[],on:0};
+const MS={q:'',g:'',y:'',m:'',ext:0,lim:30};
+const AS={f:'up',q:'',lim:40};
+const DS={m:mk(T())};
+const VST=['مجدولة','منجزة','مؤجلة','ملغاة'];
+const opn=v=>!v.st||v.st==='مجدولة'||v.st==='مؤجلة';
+const AC=()=>{const a=DB.cfg.ath||{};return{types:a.types&&a.types.length?a.types:['زيارة عائلة الشهيد','تكريم عائلة','توزيع مساعدات','زيارة قبر الشهيد','توثيق وتصوير','تسليم درع / بطاقة','متابعة معاملة'],fields:a.fields||[]}};
+const FT={text:'نص',num:'رقم',date:'تاريخ',sel:'قائمة',yn:'نعم/لا'};
+
+let lt=0;const later=()=>{clearTimeout(lt);lt=setTimeout(()=>{daily();sched()},4000)};
+let rt=0;const deb=()=>{clearTimeout(rt);rt=setTimeout(()=>{const a=document.activeElement,v=$('v');if(view==='mdb'&&$('x11r')){x11S();return}
+ if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&v&&v.contains(a))return;if(['mdb','ath','dgv','cal','today'].includes(view))render()},300)};
+function mdSnap(sn){sn.docChanges().forEach(c=>{const cid=c.doc.id;(MD.bc[cid]||[]).forEach(id=>{delete MD.r[id];delete MD.cm[id];delete MD.ix[id];delete MD.ie[id];delete MD.is[id]});MD.bc[cid]=[];
+  if(c.type!=='removed'){const r=c.doc.data().r||{};for(const id in r){MD.r[id]=r[id];MD.cm[id]=cid;MD.ix[id]=nz(r[id].n);MD.bc[cid].push(id)}}});
+ MD.ann=null;MD.meta=null;MD.ld=1;later();deb()}
+function vsSnap(sn){sn.docChanges().forEach(c=>{const i=VS.L.findIndex(x=>x.id===c.doc.id);if(c.type==='removed'){if(i>=0)VS.L.splice(i,1)}else{const o={...c.doc.data(),id:c.doc.id};if(i<0)VS.L.push(o);else VS.L[i]=o}});VS.ld=1;later();deb()}
+function stopAll(){if(MD.u){MD.u();MD.u=null}if(VS.u){VS.u();VS.u=null}DGS.u.forEach(f=>{try{f()}catch(e){}});DGS.u=[];DGS.on=0;MD.r={};MD.cm={};MD.ix={};MD.ie={};MD.is={};MD.bc={};MD.ann=null;MD.meta=null;MD.ld=0;VS.L=[];VS.ld=0}
+function start(){if(!fbDb||!authed||!ready||!ME)return;
+ const wantM=pm('mdb'),wantV=pm('ath')||(isDG()&&dgp('dgMar'));
+ if(wantM&&!MD.u)MD.u=fbDb.collection('mart').onSnapshot(mdSnap,e=>{toast('تعذّر قراءة قاعدة الشهداء ('+((e&&e.code)||'')+'). حدّث قواعد Firestore');if(MD.u){MD.u();MD.u=null}});
+ if(!wantM&&MD.u){MD.u();MD.u=null;MD.r={};MD.cm={};MD.ix={};MD.ie={};MD.is={};MD.bc={};MD.ld=0;MD.ann=null;MD.meta=null}
+ if(wantV&&!VS.u)VS.u=fbDb.collection('visits').onSnapshot(vsSnap,e=>{toast('تعذّر قراءة الزيارات ('+((e&&e.code)||'')+'). حدّث قواعد Firestore');if(VS.u){VS.u();VS.u=null}});
+ if(!wantV&&VS.u){VS.u();VS.u=null;VS.L=[];VS.ld=0}
+ if(isDG()&&!DGS.on){DGS.on=1;['att','tasks','duties','lv','reqs','employees'].forEach(n=>DGS.u.push(fbDb.collection(n).onSnapshot(s=>chg(n,s),e=>toast('تعذّر قراءة '+n+' للمتابعة ('+((e&&e.code)||'')+')'))))}
+ if(!isDG()&&DGS.on){DGS.u.forEach(f=>{try{f()}catch(e){}});DGS.u=[];DGS.on=0}}
+
+/* ===== التواريخ والذكرى ===== */
+function annMap(){if(MD.ann)return MD.ann;const m={};for(const id in MD.r){const d=MD.r[id].d;if(d&&d.length===10)(m[d.slice(5)]=m[d.slice(5)]||[]).push(id)}return MD.ann=m}
+function annOn(ds){const k=ds.slice(5),m=annMap(),y=+ds.slice(0,4);let a=(m[k]||[]).slice();if(k==='02-28'&&!leap(y))a=a.concat(m['02-29']||[]);return a.filter(id=>yr(MD.r[id].d)<y)}
+function evFor(ds,all){const a=pm('mdb')&&MD.ld?annOn(ds):[],v=pm('ath')&&VS.ld?VS.L.filter(x=>x.d===ds&&opn(x)&&(all||Ad()||x.w===ME)):[];return{a,v}}
+function upAnn(n){const r=[];for(let i=0;i<=n;i++){const ds=addD(T(),i),a=annOn(ds);if(a.length)r.push([i,ds,a])}return r}
+const yLab=(id,ds)=>'الذكرى '+(+ds.slice(0,4)-yr(MD.r[id].d));
+
+/* ===== البحث ===== */
+function meta(){if(MD.meta)return MD.meta;const g={},y={},u={};for(const id in MD.r){const r=MD.r[id];if(r.g)g[r.g]=1;if(r.u)u[r.u]=1;if(r.d)y[r.d.slice(0,4)]=1}
+ return MD.meta={g:Object.keys(g).sort((a,b)=>a.localeCompare(b,'ar')),y:Object.keys(y).sort().reverse(),u:Object.keys(u).sort((a,b)=>a.localeCompare(b,'ar'))}}
+const ixE=id=>{const S=pm('mdbX'),c=S?MD.ie:MD.is;return c[id]||(c[id]=nz(FL.filter(f=>S||!SENS.includes(f[0])).map(f=>MD.r[id][f[0]]||'').join(' ')))};
+function find(){const qs=nz(MS.q).split(' ').filter(Boolean),out=[];
+ for(const id in MD.r){const r=MD.r[id];if(MS.g&&r.g!==MS.g)continue;if(MS.y&&(r.d||'').slice(0,4)!==MS.y)continue;if(MS.m&&(r.d||'').slice(5,7)!==MS.m)continue;
+  if(qs.length){const ix=MS.ext?ixE(id):MD.ix[id];let ok=1;for(const t of qs)if(ix.indexOf(t)<0){ok=0;break}if(!ok)continue}out.push(id)}
+ if(qs.length)out.sort((a,b)=>{const x=MD.ix[a].startsWith(qs[0])?0:1,y=MD.ix[b].startsWith(qs[0])?0:1;return x-y||(MD.ix[a]<MD.ix[b]?-1:1)});
+ else out.sort((a,b)=>(MD.r[b].d||'').localeCompare(MD.r[a].d||''));
+ return MS.L=out}
+const row=id=>{const r=MD.r[id],t=T(),td=r.d&&r.d.slice(5)===t.slice(5)&&yr(r.d)<yr(t);
+ return`<div class="card x11c" onclick="x11D('${id}')"><b>${esc(r.n)}</b> ${td?'<span class="tag bad">🕯 ذكرى اليوم</span>':''}<div class="mut">${esc(r.u||'')}</div><div class="mut">${r.d?r.d:'بلا تاريخ'}${r.g?' · '+esc(r.g):''}${r.pl?' · '+esc(r.pl):''}</div></div>`};
+let qt=0;
+window.x11Q=v=>{MS.q=v;MS.lim=30;clearTimeout(qt);qt=setTimeout(x11S,150)};
+window.x11F=(k,v)=>{MS[k]=v;MS.lim=30;x11S()};
+window.x11M=()=>{MS.lim+=30;x11S()};
+window.x11S=()=>{const o=$('x11r');if(!o)return;if(!MD.ld){o.innerHTML='<div class="empty">جارٍ تحميل القاعدة...</div>';return}
+ const L=find();o.innerHTML=`<div class="mut" style="margin:4px 2px">النتائج: ${L.length.toLocaleString('en')}</div>`+(L.slice(0,MS.lim).map(row).join('')||'<div class="empty">لا توجد نتائج</div>')+(L.length>MS.lim?'<button class="btn ghost" style="width:100%" onclick="x11M()">عرض المزيد</button>':'')};
+V.mdb=()=>{if(!pm('mdb'))return'<div class="card empty">غير مصرّح</div>';const mt=meta(),n=Object.keys(MD.r).length;setTimeout(x11S,0);
+ return H('قاعدة الشهداء')+`<div class="card"><div class="mut">${MD.ld?n.toLocaleString('en')+' سجل':'جارٍ تحميل القاعدة...'}</div><input id="x11q" placeholder="ابحث باسم الشهيد..." value="${esc(MS.q)}" oninput="x11Q(this.value)" autocomplete="off">
+ <div class="row"><div><label>المحافظة</label><select onchange="x11F('g',this.value)"><option value="">الكل</option>${mt.g.map(x=>`<option ${x===MS.g?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
+ <div><label>سنة الاستشهاد</label><select onchange="x11F('y',this.value)"><option value="">الكل</option>${mt.y.map(x=>`<option ${x===MS.y?'selected':''}>${x}</option>`).join('')}</select></div>
+ <div><label>الشهر</label><select onchange="x11F('m',this.value)"><option value="">الكل</option>${MN.map((x,i)=>`<option value="${pad(i+1)}" ${pad(i+1)===MS.m?'selected':''}>${x}</option>`).join('')}</select></div></div>
+ <label style="display:block"><input type="checkbox" style="width:auto" ${MS.ext?'checked':''} onchange="x11F('ext',this.checked?1:0)"> بحث موسّع (الأم، التشكيل، المكان${pm('mdbX')?'، الهاتف، الزوجة':''})</label>
+ <div class="row" style="margin-top:8px">${pm('mdbE')?'<button class="btn" onclick="x11Ed(\'\')">+ إضافة شهيد</button>':''}${Ad()?'<span class="pk btn gold">استيراد من Excel<input type="file" accept=".xlsx" onchange="x11Imp(this)"></span>':''}${pm('mdbEx')?'<button class="btn ghost" onclick="x11Ex()">تصدير النتائج Excel</button>':''}</div></div><div id="x11r"></div>`};
+
+/* ===== بطاقة التفاصيل ===== */
+window.x11D=id=>{const r=MD.r[id];if(!r)return;const S=pm('mdbX'),cy=new Date().getFullYear();
+ const rows=FL.filter(f=>r[f[0]]&&(S||!SENS.includes(f[0]))).map(f=>`<tr><td class="mut" style="white-space:nowrap">${f[1]}</td><td style="white-space:normal">${f[0]==='ph'?`<a href="tel:${esc(String(r.ph).replace(/[^\d+]/g,''))}" dir="ltr">${esc(r.ph)}</a>`:esc(r[f[0]])}</td></tr>`).join('');
+ let nx='';if(r.d){let nd=cy+r.d.slice(4);if(nd<T())nd=(cy+1)+r.d.slice(4);const df=Math.round((pd(nd)-pd(T()))/864e5);nx=`<div class="mut">الذكرى السنوية القادمة: ${nd} (${df?'بعد '+df+' يوم':'اليوم'}) · ${yr(nd)-yr(r.d)} سنة على الاستشهاد</div>`}
+ const vs=VS.L.filter(v=>v.mid===id).sort((a,b)=>b.d.localeCompare(a.d));
+ sheet(`<h2>${esc(r.n)}</h2>${nx}<div class="tbl"><table>${rows}</table></div>
+ ${pm('ath')&&vs.length?H('زيارات هذا الشهيد')+vs.map(v=>`<div class="mut">• ${v.d} — ${esc(v.ty||'')} — <span class="tag ${v.st==='منجزة'?'ok':'wip'}">${esc(v.st||'')}</span></div>`).join(''):''}
+ <div class="row" style="margin-top:10px"><button class="btn gold" onclick="x11Cd('${id}')">بطاقة الشهيد</button>${pm('athE')?`<button class="btn" onclick="x11VE('','${id}')">+ زيارة</button>`:''}${pm('mdbE')?`<button class="btn ghost" onclick="x11Ed('${id}')">تعديل</button>`:''}${pm('mdbD')?`<button class="btn red" onclick="x11Del('${id}')">حذف</button>`:''}<button class="btn ghost" onclick="x11Cp('${id}')">نسخ</button><button class="btn ghost" onclick="x11X()">إغلاق</button></div>`)};
+window.x11Cp=id=>{const r=MD.r[id],S=pm('mdbX');cp(FL.filter(f=>r[f[0]]&&(S||!SENS.includes(f[0]))).map(f=>f[1]+': '+r[f[0]]).join('\n'))};
+window.x11Cd=id=>{const r=MD.r[id];if(!r)return;try{localStorage.setItem('x9card',JSON.stringify({name:r.n,date:r.d?AR(r.d.replace(/-/g,'/')):'',place:r.pl||r.op||r.g||'',unit:r.u||''}))}catch(e){}x11X();view='card';render()};
+window.x11Del=async id=>{if(!pm('mdbD'))return;const r=MD.r[id];if(!r||!await askC('حذف الشهيد «'+r.n+'» نهائياً من القاعدة؟'))return;
+ try{await fbDb.doc('mart/'+MD.cm[id]).update({['r.'+id]:firebase.firestore.FieldValue.delete()});aud('حذف شهيد: '+r.n);toast('تم الحذف');x11X()}catch(e){errT(e)}};
+window.x11Ed=id=>{if(!pm('mdbE'))return;const r=id?MD.r[id]:{},S=pm('mdbX'),mt=meta();
+ const inp=f=>{const k=f[0],v=r[k]||'',t=f[2]==='d'?'date':f[2]==='n'?'number':'text',ls=k==='g'?'x11lg':k==='u'?'x11lu':'';return`<div class="${k==='n'||k==='nt'?'w':''}"><label>${f[1]}</label>${k==='nt'?`<textarea id="x11f_${k}" rows="2">${esc(v)}</textarea>`:`<input id="x11f_${k}" type="${t}" value="${esc(v)}" ${ls?'list="'+ls+'"':''} ${k==='ph'?'dir="ltr"':''}>`}</div>`};
+ sheet(`<h2>${id?'تعديل بيانات شهيد':'إضافة شهيد'}</h2><datalist id="x11lg">${mt.g.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id="x11lu">${mt.u.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+ <div class="x11g">${FL.filter(f=>S||!SENS.includes(f[0])).map(inp).join('')}</div><div class="row"><button class="btn" onclick="x11Sv('${id}')">حفظ</button><button class="btn ghost" onclick="x11X()">إلغاء</button></div>`)};
+window.x11Sv=async id=>{if(!pm('mdbE'))return;const r={};FL.forEach(f=>{const e=$('x11f_'+f[0]);if(!e)return;const v=e.value.trim();if(v)r[f[0]]=v});if(!r.n)return toast('اكتب اسم الشهيد');
+ const old=id?MD.r[id]:null;if(old&&!pm('mdbX'))SENS.forEach(k=>{if(old[k])r[k]=old[k]});
+ try{if(id)await fbDb.doc('mart/'+MD.cm[id]).update({['r.'+id]:r});else{id='n'+uid();await fbDb.doc('mart/cN').set({r:{[id]:r}},{merge:true})}
+  aud((old?'تعديل شهيد: ':'إضافة شهيد: ')+r.n);toast('تم الحفظ');x11X()}catch(e){errT(e)}};
+
+/* ===== الاستيراد من Excel ===== */
+function mkRec(raw){const r={};for(const k in raw){let v=raw[k];if(k==='d')v=pDate(v);else{if(v==null)continue;v=String(v).replace(/\u00A0/g,' ').replace(/\s+/g,' ').trim()}if(v==='')continue;r[k]=v}if(r.ph&&/^7\d{9}$/.test(r.ph))r.ph='0'+r.ph;return r}
+window.x11Imp=async inp=>{const f=inp.files[0];inp.value='';if(!f||!adm())return;if(!window.ExcelJS)return toast('تعذّر تحميل مكتبة Excel');if(!navigator.onLine)return toast('الاستيراد يحتاج اتصالاً بالإنترنت');
+ prog('جارٍ قراءة الملف...');let recs=[];
+ try{const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());const ws=wb.worksheets[0],cols={};
+  ws.getRow(1).eachCell((c,i)=>{const k=HN[nz(cval(c.value))];if(k)cols[i]=k});
+  if(!Object.values(cols).includes('n')){prog();return toast('لم أجد عمود «الاسم الرباعي واللقب» في الصف الأول')}
+  const seen=new Set();
+  ws.eachRow((row,ri)=>{if(ri===1)return;const raw={};let no='';for(const i in cols){const v=cval(row.getCell(+i).value);if(cols[i]==='no')no=v;else raw[cols[i]]=v}
+   const r=mkRec(raw);if(!r.n)return;let id='m'+(String(no).replace(/\D/g,'')||ri);if(seen.has(id))id+='_'+ri;seen.add(id);r._id=id;recs.push(r)})}
+ catch(e){prog();return toast('تعذّرت قراءة الملف')}
+ prog();if(!recs.length)return toast('لا توجد سجلات في الملف');
+ const c=await ask('تمت قراءة '+recs.length.toLocaleString('en')+' سجل. هل تستبدل القاعدة بالكامل أم تضيف السجلات الجديدة فقط؟',{ok:'استبدال كامل',alt:'إضافة الجديد فقط'});if(!c)return;
+ const CH=300,K=r=>nz(r.n)+'|'+(r.d||'')+'|'+nz(r.m||'');let ids=[],list=recs,tag='c';
+ if(c==='ALT'){const ex=new Set(Object.values(MD.r).map(K));list=recs.filter(r=>!ex.has(K(r)));tag='i'+Date.now().toString(36)+'_';if(!list.length)return toast('لا توجد سجلات جديدة')}
+ try{const n=Math.ceil(list.length/CH);
+  for(let i=0;i<n;i++){prog('رفع البيانات '+(i+1)+' / '+n+' ...');const o={};list.slice(i*CH,(i+1)*CH).forEach(r=>{const id=c==='ALT'?'n'+uid():r._id,x={...r};delete x._id;o[id]=x});const cid=tag+i;ids.push(cid);await fbDb.doc('mart/'+cid).set({r:o,n:Object.keys(o).length})}
+  if(c!=='ALT'){const s=await fbDb.collection('mart').get();for(const d of s.docs)if(!ids.includes(d.id)){prog('تنظيف قديم...');await d.ref.delete()}}
+  prog();aud('استيراد قاعدة الشهداء: '+list.length+' سجل');toast('تم رفع '+list.length.toLocaleString('en')+' سجل')}
+ catch(e){prog();errT(e)}};
+window.x11Ex=async()=>{if(!pm('mdbEx'))return;if(!window.ExcelJS)return toast('تعذّر تحميل مكتبة Excel');const L=MS.L||find(),S=pm('mdbX'),F=FL.filter(f=>S||!SENS.includes(f[0])),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('الشهداء',{views:[{rightToLeft:true}]});
+ ws.addRow(F.map(f=>f[1]));L.forEach(id=>ws.addRow(F.map(f=>MD.r[id][f[0]]||'')));ws.getRow(1).font={bold:true};F.forEach((f,i)=>ws.getColumn(i+1).width=f[0]==='n'?34:18);
+ try{await saveFile({filename:'قاعدة_الشهداء_'+T()+'.xlsx',data:await wb.xlsx.writeBuffer()});toast('تم حفظ الملف')}catch(e){toast('تعذّر الحفظ')}};
+
+/* ===== أثر الشهداء (الزيارات) ===== */
+const fieldHtml=(f,v)=>{v=v==null?'':v;const id='x11vx_'+f.id;let c;
+ if(f.t==='sel')c=`<select id="${id}"><option value="">—</option>${(f.o||[]).map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+ else if(f.t==='yn')c=`<select id="${id}"><option value="">—</option>${['نعم','لا'].map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select>`;
+ else c=`<input id="${id}" type="${f.t==='num'?'number':f.t==='date'?'date':'text'}" value="${esc(v)}">`;
+ return`<div><label>${esc(f.n)}</label>${c}</div>`};
+window.x11VE=(vid,mid)=>{if(!pm('athE'))return toast('لا تملك صلاحية إضافة زيارات');x11X();
+ const v=vid?VS.L.find(x=>x.id===vid):null,o=v||{},m=mid?MD.r[mid]:(o.mid?MD.r[o.mid]:null),C=AC(),S=pm('mdbX');
+ const adr=m&&S?[m.g,m.q,m.nh,m.ml,m.z&&'زقاق '+m.z,m.h&&'دار '+m.h].filter(Boolean).join(' - '):'';
+ const types=[...new Set([...C.types,o.ty].filter(Boolean))];
+ sheet(`<h2>${v?'تعديل زيارة':'زيارة جديدة'}</h2><label>الشهيد (ابحث بالاسم أو اكتب يدوياً)</label><input id="x11vn" value="${esc(o.mn||(m&&m.n)||'')}" oninput="x11VS(this.value)" autocomplete="off"><input type="hidden" id="x11vi" value="${esc(o.mid||mid||'')}"><div id="x11vs"></div>
+ <div class="x11g"><div><label>تاريخ الزيارة *</label><input type="date" id="x11vd" value="${o.d||T()}"></div><div><label>الوقت</label><input type="time" id="x11vt" value="${o.tm||'10:00'}"></div>
+ <div><label>نوع الزيارة</label><select id="x11vy">${opt(types,o.ty)}</select></div><div><label>الحالة</label><select id="x11vz">${opt(VST,o.st||'مجدولة')}</select></div>
+ <div class="w"><label>المكلّف بالزيارة</label><select id="x11vw"><option value="">—</option>${DB.emps.map(e=>`<option value="${e.id}" ${e.id===o.w?'selected':''}>${esc(e.name||'موظف')}</option>`).join('')}</select></div>
+ <div class="w"><label>العنوان / المكان</label><input id="x11vp" value="${esc(o.pl||adr)}"></div>
+ <div class="w"><label>هاتف التواصل</label><input id="x11vh" dir="ltr" value="${esc(o.ph||(m&&S?m.ph||'':''))}"></div>
+ ${C.fields.map(f=>fieldHtml(f,(o.x||{})[f.id])).join('')}
+ <div class="w"><label>ملاحظات</label><textarea id="x11vo" rows="3">${esc(o.n||'')}</textarea></div></div>
+ <div class="row"><button class="btn" onclick="x11VSv('${vid||''}')">حفظ</button><button class="btn ghost" onclick="x11X()">إلغاء</button></div>`)};
+window.x11VS=val=>{const i=$('x11vi');if(i)i.value='';const o=$('x11vs');if(!o)return;const q=nz(val).split(' ').filter(Boolean);if(!q.length||!MD.ld){o.innerHTML='';return}
+ const L=[];for(const id in MD.r){if(q.every(t=>MD.ix[id].indexOf(t)>=0)){L.push(id);if(L.length>=6)break}}
+ o.innerHTML=L.map(id=>`<button class="btn ghost sm" style="display:block;width:100%;text-align:right;margin:3px 0" onclick="x11VP('${id}')">${esc(MD.r[id].n)} <span class="mut">${esc(MD.r[id].g||'')} ${MD.r[id].d||''}</span></button>`).join('')};
+window.x11VP=id=>{const m=MD.r[id];if(!m)return;$('x11vn').value=m.n;$('x11vi').value=id;$('x11vs').innerHTML='';
+ if(pm('mdbX')){if(!$('x11vp').value)$('x11vp').value=[m.g,m.q,m.nh,m.ml,m.z&&'زقاق '+m.z,m.h&&'دار '+m.h].filter(Boolean).join(' - ');if(!$('x11vh').value)$('x11vh').value=m.ph||''}};
+window.x11VSv=async vid=>{if(!pm('athE'))return;const C=AC(),o={mid:Q('x11vi'),mn:Q('x11vn'),d:Q('x11vd'),tm:Q('x11vt'),ty:Q('x11vy'),st:Q('x11vz'),w:Q('x11vw'),pl:Q('x11vp'),ph:Q('x11vh'),n:$('x11vo').value.trim(),x:{}};
+ C.fields.forEach(f=>{const e=$('x11vx_'+f.id);if(e&&e.value.trim())o.x[f.id]=e.value.trim()});
+ if(!o.mn)return toast('اكتب اسم الشهيد');if(!o.d)return toast('اختر تاريخ الزيارة');
+ const old=vid?VS.L.find(x=>x.id===vid):null,id=vid||uid(),d={...(old||{}),...o,by:(old&&old.by)||ME,ts:(old&&old.ts)||Date.now()};delete d.id;if(d.st==='منجزة'&&!d.dn)d.dn=T();
+ try{await fbDb.doc('visits/'+id).set(d);aud((old?'تعديل زيارة: ':'إضافة زيارة: ')+o.mn+' '+o.d);
+  if(Ad()&&o.w&&(!old||old.w!==o.w||old.d!==o.d)){DB.ann.push({id:uid(),e:o.w,t:'تكليف بزيارة',x:'زيارة '+(o.ty||'')+' للشهيد '+o.mn+' بتاريخ '+o.d+(o.tm?' الساعة '+o.tm:'')+(o.pl?'\nالمكان: '+o.pl:''),p:1,ts:nowTs()});save()}
+  toast('تم حفظ الزيارة');x11X()}catch(e){errT(e)}};
+const vget=id=>VS.L.find(x=>x.id===id);
+window.x11VDn=async id=>{if(!pm('athE'))return;const v=vget(id);if(!v)return;const r=await askP('نتيجة الزيارة / ملاحظات (اختياري)','');if(r===null)return;
+ try{await fbDb.doc('visits/'+id).update({st:'منجزة',dn:T(),res:r.trim()});aud('إنجاز زيارة: '+v.mn);toast('تم تسجيل إنجاز الزيارة')}catch(e){errT(e)}};
+window.x11VPo=async id=>{if(!pm('athE'))return;const v=vget(id);if(!v)return;const d=await askP('التاريخ الجديد YYYY-MM-DD',addD(v.d>T()?v.d:T(),7));if(!d)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return toast('تاريخ غير صحيح');
+ try{await fbDb.doc('visits/'+id).update({d,st:'مؤجلة',pd:v.d});aud('تأجيل زيارة: '+v.mn);toast('تم التأجيل')}catch(e){errT(e)}};
+window.x11VDl=async id=>{if(!pm('athD'))return;const v=vget(id);if(!v||!await askC('حذف هذه الزيارة؟'))return;try{await fbDb.doc('visits/'+id).delete();aud('حذف زيارة: '+v.mn);toast('تم الحذف')}catch(e){errT(e)}};
+window.x11AF=(k,v)=>{AS[k]=v;AS.lim=40;if(k==='q'){x11AL()}else render()};
+function visFilter(){const t=T(),q=nz(AS.q);let L=VS.L.slice();
+ if(AS.f==='up')L=L.filter(v=>opn(v)&&v.d>=t);else if(AS.f==='od')L=L.filter(v=>opn(v)&&v.d<t);else if(AS.f==='td')L=L.filter(v=>v.d===t);else if(AS.f==='dn')L=L.filter(v=>v.st==='منجزة');
+ if(q)L=L.filter(v=>nz(v.mn).indexOf(q)>=0);
+ L.sort((a,b)=>AS.f==='dn'||AS.f==='all'?(b.d+(b.tm||'')).localeCompare(a.d+(a.tm||'')):(a.d+(a.tm||'')).localeCompare(b.d+(b.tm||'')));return L}
+const vCard=v=>{const C=AC(),od=opn(v)&&v.d<T(),x=(v.x||{}),xs=C.fields.filter(f=>x[f.id]).map(f=>esc(f.n)+': '+esc(x[f.id])).join(' · ');
+ return`<div class="card"><div><b class="x11c" onclick="${v.mid&&MD.r[v.mid]?`x11D('${v.mid}')`:''}">${esc(v.mn)}</b> <span class="tag ${v.st==='منجزة'?'ok':v.st==='ملغاة'?'bad':'wip'}">${esc(v.st||'مجدولة')}</span>${od?' <span class="tag bad">متأخرة</span>':''}${v.d===T()?' <span class="tag ok">اليوم</span>':''}</div>
+ <div class="mut">${v.d}${v.tm?' · '+v.tm:''} · ${esc(v.ty||'')}</div><div class="mut">المكلّف: ${esc((DB.emps.find(e=>e.id===v.w)||{}).name||'—')}${v.pl?' · '+esc(v.pl):''}</div>
+ ${v.ph&&pm('mdbX')?`<div class="mut"><a href="tel:${esc(String(v.ph).replace(/[^\d+]/g,''))}" dir="ltr">${esc(v.ph)}</a></div>`:''}${xs?`<div class="mut">${xs}</div>`:''}${v.n?`<div class="mut">${esc(v.n)}</div>`:''}${v.res?`<div class="mut">النتيجة: ${esc(v.res)}</div>`:''}${v.pd?`<div class="mut">أُجّلت من ${v.pd}</div>`:''}
+ <div class="row" style="margin-top:6px">${pm('athE')&&opn(v)?`<button class="btn sm" onclick="x11VDn('${v.id}')">✔ تم إنجازها</button><button class="btn ghost sm" onclick="x11VPo('${v.id}')">تأجيل</button>`:''}${pm('athE')?`<button class="btn ghost sm" onclick="x11VE('${v.id}')">تعديل</button>`:''}${pm('athD')?`<button class="btn ghost sm" onclick="x11VDl('${v.id}')">حذف</button>`:''}</div></div>`};
+window.x11AL=()=>{const o=$('x11al');if(!o)return;const L=visFilter();o.innerHTML=(L.slice(0,AS.lim).map(vCard).join('')||'<div class="empty">لا توجد زيارات</div>')+(L.length>AS.lim?'<button class="btn ghost" style="width:100%" onclick="AS_M()">عرض المزيد</button>':'')};
+window.AS_M=()=>{AS.lim+=40;x11AL()};
+V.ath=()=>{if(!pm('ath'))return'<div class="card empty">غير مصرّح</div>';const t=T(),m=mk(t),L=VS.L,C=AC();
+ const up=L.filter(v=>opn(v)&&v.d>=t&&v.d<=addD(t,7)).length,od=L.filter(v=>opn(v)&&v.d<t).length,dn=L.filter(v=>v.st==='منجزة'&&mk(v.d)===m).length,td=L.filter(v=>v.d===t&&opn(v)).length;
+ const ch=[['up','القادمة'],['td','اليوم'],['od','متأخرة'],['dn','المنجزة'],['all','الكل']];
+ setTimeout(x11AL,0);
+ return H('أثر الشهداء — برنامج الزيارات')+`<div class="grid"><div class="card stat g"><b>${td}</b><span>زيارات اليوم</span></div><div class="card stat"><b>${up}</b><span>خلال 7 أيام</span></div><div class="card stat r"><b>${od}</b><span>متأخرة</span></div><div class="card stat"><b>${dn}</b><span>منجزة هذا الشهر</span></div></div>
+ <div class="card"><div class="row">${pm('athE')?'<button class="btn" onclick="x11VE(\'\')">+ زيارة جديدة</button>':''}${pm('mdbEx')?'<button class="btn ghost" onclick="x11VX()">تصدير Excel</button>':''}</div>
+ <div class="row" style="margin-top:8px">${ch.map(c=>`<button class="btn sm ${AS.f===c[0]?'gold':'ghost'}" style="flex:0 0 auto" onclick="x11AF('f','${c[0]}')">${c[1]}</button>`).join('')}</div>
+ <input placeholder="بحث باسم الشهيد..." value="${esc(AS.q)}" oninput="x11AF('q',this.value)" style="margin-top:8px"></div><div id="x11al"></div>
+ ${Ad()?`<details class="card"><summary><b>خيارات البرنامج (للمدير الرئيسي)</b></summary>
+ <label>أنواع الزيارات (سطر لكل نوع)</label><textarea rows="6" onchange="x11CT(this.value)">${esc(C.types.join('\n'))}</textarea>
+ <b>حقول إضافية في نموذج الزيارة</b>${C.fields.map(f=>`<div class="row" style="align-items:center"><div>${esc(f.n)} <span class="tag">${FT[f.t]}</span> ${f.o?'<span class="mut">'+esc(f.o.join('، '))+'</span>':''}</div><button class="btn ghost sm" style="flex:0" onclick="x11FD('${f.id}')">حذف</button></div>`).join('')||'<div class="mut">لا توجد حقول إضافية بعد</div>'}
+ <div class="row"><div><label>اسم الحقل الجديد</label><input id="x11fn"></div><div><label>النوع</label><select id="x11ft">${Object.entries(FT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div></div>
+ <label>خيارات القائمة (مفصولة بفاصلة، للنوع «قائمة» فقط)</label><input id="x11fo"><button class="btn" onclick="x11FA()">إضافة حقل</button></details>`:''}`};
+window.x11CT=v=>{if(!adm())return;const a=DB.cfg.ath=DB.cfg.ath||{};a.types=v.split('\n').map(x=>x.trim()).filter(Boolean);save();toast('تم الحفظ')};
+window.x11FA=()=>{if(!adm())return;const n=Q('x11fn');if(!n)return toast('اكتب اسم الحقل');const t=$('x11ft').value,a=DB.cfg.ath=DB.cfg.ath||{};a.fields=a.fields||[];
+ const f={id:'f'+uid(),n,t};if(t==='sel'){f.o=Q('x11fo').split(/[,،]/).map(x=>x.trim()).filter(Boolean);if(!f.o.length)return toast('أدخل خيارات القائمة')}a.fields.push(f);save();render()};
+window.x11FD=async id=>{if(!adm()||!await askC('حذف هذا الحقل؟ (القيم القديمة تبقى محفوظة لكن لن تظهر)'))return;const a=DB.cfg.ath=DB.cfg.ath||{};a.fields=(a.fields||[]).filter(f=>f.id!==id);save();render()};
+window.x11VX=async()=>{if(!window.ExcelJS)return toast('تعذّر تحميل مكتبة Excel');const C=AC(),L=visFilter(),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('الزيارات',{views:[{rightToLeft:true}]});
+ ws.addRow(['الشهيد','التاريخ','الوقت','النوع','الحالة','المكلّف','المكان','ملاحظات','النتيجة',...C.fields.map(f=>f.n)]);L.forEach(v=>ws.addRow([v.mn,v.d,v.tm||'',v.ty||'',v.st||'',(DB.emps.find(e=>e.id===v.w)||{}).name||'',v.pl||'',v.n||'',v.res||'',...C.fields.map(f=>(v.x||{})[f.id]||'')]));
+ ws.getRow(1).font={bold:true};[30,12,8,20,10,18,30,30,30].forEach((w,i)=>ws.getColumn(i+1).width=w);
+ try{await saveFile({filename:'زيارات_اثر_الشهداء_'+T()+'.xlsx',data:await wb.xlsx.writeBuffer()});toast('تم حفظ الملف')}catch(e){toast('تعذّر الحفظ')}};
+
+/* ===== التقويم: تمييز الأيام + قوائم الذكرى والزيارات ===== */
+const _cal=V.cal;
+V.cal=()=>{let h=_cal();try{if(!(pm('mdb')&&MD.ld)&&!(pm('ath')&&VS.ld))return h;
+ h=h.replace(/(<button onclick="X9\('sel','(\d{4}-\d{2}-\d{2})'\)"[\s\S]*?)(<\/button>)/g,(m,a,d,z)=>{const e=evFor(d,1);return a+(e.a.length?`<br><span class="tag bad" style="font-size:9px;padding:0 5px">🕯${e.a.length}</span>`:'')+(e.v.length?`<span class="tag ok" style="font-size:9px;padding:0 5px">🌹${e.v.length}</span>`:'')+z});
+ const ms=h.match(/X9\('sel','(\d{4}-\d{2}-\d{2})'\)"\s+style="[^"]*background:rgba\(198,156,58,\.3\)/),sel=ms?ms[1]:T(),e=evFor(sel,1);let x='';
+ if(e.a.length)x+=H('ذكرى استشهاد — '+sel)+e.a.map(id=>`<div class="card x11c" onclick="x11D('${id}')"><b>${esc(MD.r[id].n)}</b> <span class="tag bad">${yLab(id,sel)}</span><div class="mut">${esc(MD.r[id].u||'')}${MD.r[id].g?' · '+esc(MD.r[id].g):''}</div></div>`).join('');
+ if(e.v.length)x+=H('زيارات — '+sel)+e.v.map(vCard).join('');
+ if(pm('mdb')&&MD.ld){const u=upAnn(30).filter(z=>z[1]!==sel).slice(0,12);if(u.length)x+=H('ذكريات استشهاد قادمة (30 يوماً)')+u.map(z=>`<div class="card row x11c" style="align-items:center" onclick="X9('sel','${z[1]}')"><div><b>${z[1]}</b><div class="mut">${z[2].slice(0,3).map(id=>esc(MD.r[id].n)).join('، ')}${z[2].length>3?' ...':''}</div></div><span class="tag ${z[0]<4?'bad':'wip'}" style="flex:0;white-space:nowrap">${z[2].length} · ${z[0]?'بعد '+z[0]+' يوم':'اليوم'}</span></div>`).join('')}
+ return h+x}catch(er){console.error('x11 cal',er);return h}};
+
+/* ===== بانر الرئيسية ===== */
+const _t=V.today;
+V.today=()=>{let b='';try{if(authed&&ready){const e=evFor(T());
+ if(e.a.length)b+=`<div class="card x11c" style="border:2px solid var(--gold)" onclick="view='cal';render()"><b>🕯 اليوم ذكرى استشهاد ${e.a.length}</b><div class="mut">${e.a.slice(0,3).map(id=>esc(MD.r[id].n)).join('، ')}${e.a.length>3?' ...':''}</div></div>`;
+ if(e.v.length)b+=`<div class="card x11c" style="border:2px solid var(--teal)" onclick="view='ath';AS.f='td';render()"><b>🌹 ${e.v.length} زيارة اليوم</b><div class="mut">${e.v.slice(0,3).map(v=>esc(v.mn)).join('، ')}</div></div>`}}catch(er){}return b+_t()};
+
+/* ===== التذكيرات ===== */
+const LNp=()=>{try{return window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications}catch(e){return null}};
+function sysN(t,b){const LN=LNp();if(LN){try{LN.schedule({notifications:[{id:Math.floor(Math.random()*2e9),title:t,body:b}]})}catch(e){}return}try{if(window.Notification&&Notification.permission==='granted')new Notification(t,{body:b})}catch(e){}}
+function daily(){if(!authed||!ready||!ME)return;if(pm('mdb')&&!MD.ld)return;if(pm('ath')&&!VS.ld)return;const k='x11d'+ME+T();try{if(localStorage.getItem(k))return;localStorage.setItem(k,1)}catch(e){}
+ const e0=evFor(T()),e1=evFor(addD(T(),1)),L=[];
+ if(e0.a.length)L.push('🕯 اليوم ذكرى استشهاد '+e0.a.slice(0,2).map(id=>MD.r[id].n).join('، ')+(e0.a.length>2?' و'+(e0.a.length-2)+' آخرين':''));
+ if(e0.v.length)L.push('🌹 زيارات اليوم: '+e0.v.length);if(e1.a.length)L.push('غداً ذكرى استشهاد: '+e1.a.length);if(e1.v.length)L.push('غداً زيارات: '+e1.v.length);
+ L.forEach((m,i)=>setTimeout(()=>toast(m),i*3400));if(L.length)sysN('أثر الشهداء',L.join(' · '))}
+async function sched(){const LN=LNp();if(!LN||!authed||!ME)return;
+ try{const p=await LN.checkPermissions();if(!p||p.display!=='granted')return;let prev=[];try{prev=JSON.parse(localStorage.getItem('x11ids')||'[]')}catch(e){}
+  if(prev.length)await LN.cancel({notifications:prev.map(id=>({id}))});const N=[],ids=[];
+  for(let i=0;i<14;i++){const ds=addD(T(),i),e=evFor(ds),b=[];if(e.a.length)b.push('🕯 ذكرى استشهاد: '+e.a.length);if(e.v.length)b.push('🌹 زيارات: '+e.v.length);if(!b.length)continue;const at=pd(ds);at.setHours(8,0,0,0);if(at<=new Date())continue;const id=910000+i;ids.push(id);N.push({id,title:'تذكير — أثر الشهداء',body:b.join(' · '),schedule:{at}})}
+  if(N.length)await LN.schedule({notifications:N});localStorage.setItem('x11ids',JSON.stringify(ids))}catch(e){}}
+
+/* ===== ربط بطاقة الشهيد: بحث وتعبئة من القاعدة ===== */
+function fillCardFrom(r){const c=$('mcCard');if(!c||!r)return;const s=(k,v)=>{const e=c.querySelector(k);if(e&&v)e.textContent=v},b=c.querySelectorAll('.m-cell b');
+ s('.m-name',r.n);if(r.d&&b[0])b[0].textContent=AR(r.d.replace(/-/g,'/'));if(b[1])b[1].textContent=r.pl||r.op||r.g||b[1].textContent;if(b[2]&&r.u)b[2].textContent=r.u;toast('تمت تعبئة البطاقة من القاعدة')}
+function cardLink(){const r=$('mcApp');if(!r||r.querySelector('#x11c')||!pm('mdb'))return;const d=document.createElement('details');d.className='card';d.id='x11c';d.open=true;
+ d.innerHTML='<summary>🔎 تعبئة البطاقة من قاعدة الشهداء</summary><input id="x11cq" placeholder="اكتب اسم الشهيد..." style="margin-top:8px" autocomplete="off"><div id="x11cr"></div>';r.insertBefore(d,r.children[1]);
+ const inp=d.querySelector('#x11cq'),out=d.querySelector('#x11cr');
+ inp.oninput=()=>{const q=nz(inp.value).split(' ').filter(Boolean);if(!q.length){out.innerHTML='';return}if(!MD.ld){out.innerHTML='<div class="empty">جارٍ تحميل القاعدة...</div>';return}const L=[];for(const id in MD.r){if(q.every(t=>MD.ix[id].indexOf(t)>=0)){L.push(id);if(L.length>=8)break}}
+  out.innerHTML=L.map(id=>`<button class="btn ghost sm" style="display:block;width:100%;text-align:right;margin:4px 0" data-i="${id}">${esc(MD.r[id].n)} <span class="mut">${MD.r[id].d||''}</span></button>`).join('')||'<div class="empty">لا نتائج</div>'};
+ out.onclick=e=>{const b=e.target.closest('button');if(b){fillCardFrom(MD.r[b.dataset.i]);out.innerHTML='';inp.value=''}}}
+
+/* ===== متابعة المدير العام ===== */
+const colr=o=>o>=80?'#14803c':o>=60?'#C69C3A':'#C81D25';
+function dgRows(m){const tg=+DB.cfg.tgt||20,dg=+DB.cfg.dtg||4,L0=DB.cfg.late||'08:30',gr=+DB.cfg.grace||0;
+ return DB.emps.map(e=>{let P=0,Ab=0,Lt=0,Lm=0;daysOf(m,e.id).forEach(d=>{const x=st(d,e.id);if(x==='حاضر')P++;else if(x==='غياب')Ab++;const a=A(d,e.id);if(a&&a.in&&x==='حاضر'){const l=tm(a.in)-tm(L0)-gr;if(l>0){Lt++;Lm+=l}}});
+  const n=DB.tasks.filter(x=>x.e===e.id&&mk(x.d)===m).length,nd=DB.duties.filter(x=>x.e===e.id&&mk(x.d)===m).length,a=P+Ab?P/(P+Ab)*100:100,sc=Math.round(a*.4+Math.min(100,n/tg*100)*.4+Math.min(100,nd/dg*100)*.2),vd=VS.L.filter(v=>v.w===e.id&&v.st==='منجزة'&&mk(v.d)===m).length;
+  return{e,P,Ab,Lt,Lm,n,nd,sc,vd}})}
+window.x11DM=v=>{DS.m=v;render()};
+V.dgv=()=>{if(!(isDG()||Ad()))return'<div class="card empty">غير مصرّح</div>';const m=DS.m,t=T(),E=DB.emps,R=dgRows(m);
+ let h=H('متابعة المدير العام')+`<div class="card"><label>الشهر</label><select onchange="x11DM(this.value)">${months().map(x=>`<option value="${x}" ${x===m?'selected':''}>${ML(x)}</option>`).join('')}</select>${dgp('dgRep')?'<button class="btn gold" style="margin-top:8px" onclick="x11DX()">تصدير ملخص الشهر Excel</button>':''}</div>`;
+ if(dgp('dgAtt')){const L0=DB.cfg.late||'08:30',gr=+DB.cfg.grace||0;let p=0,l=0,lv=0,no=0;const rows=E.map(e=>{const a=A(t,e.id)||{},s=st(t,e.id),lm=a.in&&!off(t)?Math.max(0,tm(a.in)-tm(L0)-gr):0;if(a.in)p++;if(lm>0)l++;if(DB.lv[e.id+'|'+t])lv++;else if(!a.in&&!off(t))no++;return`<tr><td>${esc(e.name)}</td><td><span class="tag ${tagc(s)}">${s||'لم يسجّل'}</span></td><td>${a.in||'—'}</td><td>${a.out||'—'}</td><td>${lm?'<span class="tag bad">'+lm+' د</span>':'—'}</td></tr>`}).join('');
+  h+=H('الحضور اليوم')+`<div class="grid"><div class="card stat"><b>${p}</b><span>حاضرون</span></div><div class="card stat r"><b>${l}</b><span>متأخرون</span></div><div class="card stat g"><b>${lv}</b><span>في إجازة</span></div><div class="card stat r"><b>${no}</b><span>لم يسجّلوا</span></div></div><div class="card tbl"><table><tr><th>الموظف</th><th>الحالة</th><th>دخول</th><th>خروج</th><th>تأخير</th></tr>${rows}</table></div>`}
+ if(dgp('dgPerf')||dgp('dgAtt'))h+=H('أداء الموظفين — '+ML(m))+`<div class="card tbl"><table><tr><th>الموظف</th>${dgp('dgAtt')?'<th>حضور</th><th>غياب</th><th>تأخير</th>':''}${dgp('dgPerf')?'<th>إنجازات</th><th>واجبات</th><th>التقييم</th>':''}${dgp('dgMar')?'<th>زيارات</th>':''}</tr>${R.map(r=>`<tr><td>${esc(r.e.name)}</td>${dgp('dgAtt')?`<td>${r.P}</td><td>${r.Ab}</td><td>${r.Lt}</td>`:''}${dgp('dgPerf')?`<td>${r.n}</td><td>${r.nd}</td><td style="color:${colr(r.sc)}"><b>${r.sc}%</b></td>`:''}${dgp('dgMar')?`<td>${r.vd}</td>`:''}</tr>`).join('')}</table></div>`;
+ if(dgp('dgReq')){const P=DB.reqs.filter(r=>r.st==='pending').sort((a,b)=>a.ts.localeCompare(b.ts));h+=H('طلبات الإجازات المعلّقة ('+P.length+')')+(P.map(r=>`<div class="card"><b>${esc(EMP(r.e).name||'—')}</b> <span class="tag wip">${esc(r.t)}</span><div class="mut">${r.d}${r.d2&&r.d2!==r.d?' ← '+r.d2:''}${r.h?' · '+r.h+' ساعة':''}</div>${r.n?`<div class="mut">${esc(r.n)}</div>`:''}</div>`).join('')||'<div class="empty">لا توجد طلبات معلّقة</div>')}
+ if(dgp('dgMar')){const L=VS.L,mm=mk(t),od=L.filter(v=>opn(v)&&v.d<t).length,up=L.filter(v=>opn(v)&&v.d>=t&&v.d<=addD(t,14)).length,dn=L.filter(v=>v.st==='منجزة'&&mk(v.d)===mm).length,pl=L.filter(v=>mk(v.d)===mm).length;
+  h+=H('أثر الشهداء وقاعدة الشهداء')+`<div class="grid"><div class="card stat"><b>${MD.ld?Object.keys(MD.r).length.toLocaleString('en'):'—'}</b><span>سجلات القاعدة</span></div><div class="card stat g"><b>${up}</b><span>زيارات خلال 14 يوماً</span></div><div class="card stat"><b>${dn}${pl?' / '+pl:''}</b><span>منجزة من المخطط هذا الشهر</span></div><div class="card stat r"><b>${od}</b><span>زيارات متأخرة</span></div></div>`;
+  if(MD.ld){const u=upAnn(14).slice(0,8);if(u.length)h+=`<div class="card"><b>ذكريات استشهاد خلال 14 يوماً</b>${u.map(z=>`<div class="mut">• ${z[1]} — ${z[2].length} (${z[2].slice(0,2).map(id=>esc(MD.r[id].n)).join('، ')})</div>`).join('')}</div>`}}
+ return h+'<p class="mut">ما تراه هنا يحدده المدير الرئيسي من تبويب «الصلاحيات».</p>'};
+window.x11DX=async()=>{if(!dgp('dgRep'))return;if(!window.ExcelJS)return toast('تعذّر تحميل مكتبة Excel');const R=dgRows(DS.m),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('ملخص '+DS.m,{views:[{rightToLeft:true}]});
+ ws.addRow(['الموظف','أيام الحضور','أيام الغياب','مرات التأخير','دقائق التأخير','الإنجازات','الواجبات','التقييم %','زيارات منجزة']);R.forEach(r=>ws.addRow([r.e.name,r.P,r.Ab,r.Lt,r.Lm,r.n,r.nd,r.sc,r.vd]));ws.getRow(1).font={bold:true};ws.getColumn(1).width=28;
+ try{await saveFile({filename:'متابعة_المدير_العام_'+DS.m+'.xlsx',data:await wb.xlsx.writeBuffer()});toast('تم حفظ الملف')}catch(e){toast('تعذّر الحفظ')}};
+
+/* ===== شاشة الصلاحيات (يضيفها المدير الرئيسي) ===== */
+window.x11P=(e,k,v)=>{if(!adm())return;const p=DB.cfg.p11=DB.cfg.p11||{};(p[e]=p[e]||{})[k]=v;save()};
+window.x11DG=v=>{if(!adm())return;DB.cfg.dg=Object.assign({p:{}},DB.cfg.dg||{},{e:v});save();render()};
+window.x11DP=(k,v)=>{if(!adm())return;const d=DB.cfg.dg=DB.cfg.dg||{e:'',p:{}};d.p=d.p||{};d.p[k]=v;save()};
+const _perm=V.perm;
+V.perm=()=>{let h=_perm();if(!Ad())return h;const dg=DB.cfg.dg||{},dp=dg.p||{};
+ return h+H('صلاحيات قاعدة الشهداء وأثر الشهداء')+`<p class="mut">تحدّد ما يراه كل موظف ويفعله. الصلاحية تطبَّق في التطبيق، ولتأمينها فعلياً حدّث قواعد Firestore بالملف المرفق.</p><div class="card tbl"><table><tr><th></th>${PK.map(p=>`<th style="white-space:normal">${p[1]}</th>`).join('')}</tr>${DB.emps.map(e=>`<tr><td>${esc(e.name||'موظف')}</td>${PK.map(p=>`<td><input type="checkbox" style="width:auto;margin:0" ${pv(e.id,p[0])?'checked':''} onchange="x11P('${e.id}','${p[0]}',this.checked)"></td>`).join('')}</tr>`).join('')}</table></div>
+ ${H('المدير العام')}<div class="card"><label>الموظف الذي يعمل كمدير عام (يتابع الجميع دون تعديل)</label><select onchange="x11DG(this.value)"><option value="">— بلا —</option>${DB.emps.map(e=>`<option value="${e.id}" ${e.id===dg.e?'selected':''}>${esc(e.name||'موظف')}</option>`).join('')}</select>
+ <label>ما يظهر في لوحة متابعته</label>${DGK.map(k=>`<label style="display:block"><input type="checkbox" style="width:auto" ${dp[k[0]]!==false?'checked':''} onchange="x11DP('${k[0]}',this.checked)"> ${k[1]}</label>`).join('')}<p class="mut">صلاحياته على القاعدة والزيارات تتبع صفّه في الجدول أعلاه. أنشئ له حساب دخول من تبويب «الموظفون» أولاً.</p></div>`};
+
+/* ===== الربط ===== */
+const MY=[['mdb','🕯','قاعدة الشهداء'],['ath','🌹','أثر الشهداء'],['dgv','👔','متابعة المدير']];
+const CCs={mdb:['#fb7185','#be123c','#881337','🕯️'],ath:['#f472b6','#db2777','#831843','🌹'],dgv:['#fbbf24','#d97706','#92400e','👔']};
+let dgOnce=0;
+const _r=render;
+render=function(){MY.forEach(t=>{const i=TABS.findIndex(x=>x[0]===t[0]);if(i>=0)TABS.splice(i,1)});
+ const live=authed&&ready&&ME;if(live){MY.forEach(t=>{if(okTab(t[0]))TABS.push(t)});if(MY.some(t=>t[0]===view)&&!okTab(view))view='today';if(isDG()&&!dgOnce){dgOnce=1;view='dgv'}}
+ _r();
+ try{if(!authed){stopAll();dgOnce=0;return}if(!live)return;start();
+  const bg={mdb:evFor(T()).a.length,ath:pm('ath')?VS.L.filter(v=>v.d===T()&&opn(v)&&(Ad()||v.w===ME)).length:0};
+  document.querySelectorAll('#nav button').forEach(b=>{const m=(b.getAttribute('onclick')||'').match(/view='(\w+)'/),k=m&&m[1],c=k&&CCs[k],i=b.querySelector('i');
+   if(c&&i&&!i.querySelector('.x5t'))i.innerHTML='<span class="x5t" style="--c1:'+c[0]+';--c2:'+c[1]+';--c3:'+c[2]+';font-size:19px">'+c[3]+'</span>';
+   if(k&&bg[k]&&!b.querySelector('.bdg'))b.insertAdjacentHTML('beforeend','<span class="bdg">'+bg[k]+'</span>')});
+  if(view==='card')setTimeout(cardLink,400)}catch(e){console.error('x11',e)}};
+render();
+})();
+</script>
 
 </body>
 </html>
