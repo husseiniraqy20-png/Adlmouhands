@@ -1877,6 +1877,148 @@ render=function(){TABS.forEach(t=>{if(t[0]==='aud')t[2]='التدقيق';if(t[0]
 render();
 })();
 </script>
+<!-- ===== x13: الصق هذا الملف كاملاً قبل </body> وبعد x12 (آخر شيء في الملف) ===== -->
+<script>
+(function(){
+if(window.__x13)return;window.__x13=1;
+const X={d:[],u:null,ld:0,f:'ac',an:null},PV={on:0};
+const H=t=>`<h2>${t}</h2>`,tl=b=>[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();
+const nzz=s=>String(s||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[ىئ]/g,'ي').replace(/\s+/g,' ').trim();
+const SG=[['notice','تبليغ'],['prep','تجهيز'],['field','ميداني'],['edit','مونتاج'],['review','مراجعة'],['approve','اعتماد'],['done','منجزة']],si=s=>SG.findIndex(x=>x[0]===s);
+const PF=[['bat','شحن البطاريات والكاميرا'],['mem','الذاكرة ومساحة التخزين'],['perm','التصاريح والكتب الرسمية'],['coord','الاتصال بجهة التنسيق'],['meet','موقع التجمع ووقت الانطلاق']];
+const isSup=m=>isAdmin()||(DB.cfg.org||[]).some(d=>d.h===ME&&d.id===m.wd),mineM=m=>isAdmin()||m.w===ME||isSup(m);
+const myN=()=>ME==='admin'?((DB.cfg.adm||{}).n||'المدير'):(EMP(ME).name||'');
+const bt=(f,l,c='')=>`<button class="btn sm ${c}" onclick="${f}">${l}</button>`;
+const doc=(id,o)=>fbDb.doc('mx/'+id).update(o).catch(()=>toast('تعذّر الحفظ'));
+const cp=t=>{try{navigator.clipboard.writeText(t);toast('تم النسخ')}catch(e){toast('تعذّر النسخ')}};
+
+/* ===== تنسيق ===== */
+const css=document.createElement('style');css.textContent=`#x13h{display:flex;gap:4px;align-items:center;flex:0 0 auto}.x13c{font-size:11px;padding:1px 7px;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;white-space:nowrap;cursor:pointer}.x13c.bad{background:#C81D25}.x13c.wn{background:#C69C3A;color:#1b1500}
+.x13o{position:fixed;inset:0;z-index:75;background:rgba(0,0,0,.5);display:flex;align-items:flex-end}.x13z{background:var(--card);color:var(--tx);width:100%;max-width:640px;margin:0 auto;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}.x13z h2{margin-top:0!important}`;document.head.appendChild(css);
+function ov(h){x13X();const o=document.createElement('div');o.id='x13o';o.className='x13o';o.innerHTML='<div class="x13z">'+h+'</div>';o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)}
+window.x13X=()=>{const o=$('x13o');if(o)o.remove()};
+window.x13N=k=>{view=k;render();scrollTo(0,0)};
+
+/* ===== حماية وضع المعاينة: منع أي كتابة ===== */
+try{const D=firebase.firestore.DocumentReference.prototype;['set','update','delete'].forEach(k=>{const o=D[k];D[k]=function(){if(PV.on){toast('وضع المعاينة: للعرض فقط');return Promise.resolve()}return o.apply(this,arguments)}});const C=firebase.firestore.CollectionReference.prototype,oa=C.add;C.add=function(){return PV.on?Promise.resolve({}):oa.apply(this,arguments)}}catch(e){}
+window.x13Vw=()=>{if(PV.on){PV.on=0;ME='admin';view='today';listen();return toast('عودة لعرض المدير')}
+ ov('<h2>عرض الميدان</h2><p class="mut">معاينة للعرض فقط: لا يُحفظ أي تعديل. اختر الموظف:</p>'+DB.emps.map(e=>`<button class="btn ghost" style="width:100%;margin:4px 0" onclick="x13Pv('${e.id}')">${esc(e.name||'موظف')}</button>`).join(''))};
+window.x13Pv=id=>{x13X();PV.on=1;ME=id;DB.cur=id;view='today';render()};
+
+/* ===== سجل التدقيق (النوع + الجهاز) ===== */
+const dev=()=>{const u=navigator.userAgent;return((/Android\s[\d.]+/.exec(u)||/iPhone|iPad/.exec(u)||['web'])[0])+(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()?' app':' web')};
+const AUD=(ty,d)=>{try{fbDb.collection('aud').add({u:ME,a:ty+': '+d+' ['+dev()+']',ts:Date.now()})}catch(e){}};
+const seen={};
+[['x11D','اطلاع','فتح سجل شهيد',1],['x11Cp','اطلاع','نسخ بيانات شهيد',1],['x11Ex','تصدير','قاعدة الشهداء'],['x11Sv','تعديل','حفظ سجل شهيد'],['x11Imp','تعديل','استيراد قاعدة الشهداء'],['permSet','صلاحيات','تعديل صلاحيات'],['x11P','صلاحيات','تعديل صلاحيات القاعدة'],['x11DG','صلاحيات','تعيين المدير العام'],['delEmp','تعديل','حذف موظف']].forEach(([n,t,d,th])=>{const o=window[n];if(typeof o!=='function')return;window[n]=function(){try{const k=n+(arguments[0]||'');if(!th||!seen[k]||Date.now()-seen[k]>6e5){seen[k]=Date.now();AUD(t,d+(th&&typeof arguments[0]==='string'?' #'+arguments[0]:''))}}catch(e){}return o.apply(this,arguments)}});
+
+/* ===== البيانات ===== */
+function lis(){if(X.u||!fbDb||!authed||!ready)return;X.u=fbDb.collection('mx').where('k','in',['mtask','pin','eq','cov']).onSnapshot(s=>{s.docChanges().forEach(c=>{const i=X.d.findIndex(x=>x.id===c.doc.id);if(c.type==='removed'){if(i>=0)X.d.splice(i,1)}else{const o={...c.doc.data(),id:c.doc.id};i<0?X.d.push(o):X.d[i]=o}});X.ld=1;clearTimeout(X.t);X.t=setTimeout(()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;if(['mt','appr','today'].includes(view))render();else chips()},300)},()=>{X.u&&X.u();X.u=null})}
+
+/* ===== مؤشرات الشريط العلوي + المزامنة ===== */
+const nowOn=c=>c.d===today()&&c.tm&&tm(hm(new Date()))>=tm(c.tm)&&tm(hm(new Date()))<tm(c.tm)+180;
+function chips(){const h=document.querySelector('header');if(!h)return;let c=$('x13h');if(!c){c=document.createElement('span');c.id='x13h';const t=h.querySelector('div');if(t)t.after(c)}
+ if(!authed||!ready){c.innerHTML='';return}
+ const L=X.d.filter(m=>m.k==='mtask'&&mineM(m)),od=L.filter(m=>m.st!=='done'&&m.d<today()).length,on=L.filter(m=>m.st==='field').length+X.d.filter(m=>m.k==='cov'&&nowOn(m)&&(isAdmin()||(m.team||[]).includes(ME))).length;
+ c.innerHTML=(PV.on?'<span class="x13c wn">معاينة</span>':'')+(on?`<span class="x13c" onclick="x13N('mt')">🎥 ${on}</span>`:'')+(od?`<span class="x13c bad" onclick="x13N('mt')">⏰ ${od}</span>`:'')+'<span id="x13s" class="x13c"></span>'+((isAdmin()||PV.on)?`<button class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.45)" onclick="x13Vw()">${PV.on?'↩ المدير':'👁 عرض'}</button>`:'')}
+async function sync13(){const c=$('x13s');if(!c||!fbDb)return;if(!navigator.onLine){c.textContent='⚠ بلا اتصال';c.className='x13c bad';return}let ok=0;try{await Promise.race([fbDb.waitForPendingWrites().then(()=>ok=1),new Promise(r=>setTimeout(r,1200))])}catch(e){}c.textContent=ok?'☁ متزامن':'⏳ مزامنة…';c.className='x13c'+(ok?'':' wn')}
+setInterval(sync13,6000);addEventListener('online',sync13);addEventListener('offline',sync13);
+
+/* ===== الاختصارات المثبّتة ===== */
+const avail=()=>[...document.querySelectorAll('#nav button')].map(b=>{const m=(b.getAttribute('onclick')||'').match(/view='(\w+)'/);return m?[m[1],tl(b)]:null}).filter(Boolean);
+const RD=[[/مصور|تصوير|كاميرا/,['eq','cov','kan','mt','ach','chat']],[/محرر|كتاب|تحرير|مونتاج|تصميم/,['tpl','ai','arch','kan','ach','mt']]];
+function pins(){const d=X.d.find(x=>x.id==='pin_'+ME);let l=d&&d.l;if(!l)try{l=JSON.parse(localStorage.getItem('x13p'+ME))}catch(e){}
+ if(!l||!l.length){const s=ME==='admin'?'':(EMP(ME).title||'')+' '+(EMP(ME).spec||''),r=RD.find(x=>x[0].test(s));l=r?r[1]:['ach','req','chat','mt','kan','bal']}
+ const a=avail().map(x=>x[0]);return l.filter(k=>a.includes(k)).slice(0,8)}
+window.x13Pn=()=>{const c=pins();ov('<h2>تخصيص الاختصارات (حتى 8)</h2>'+avail().filter(a=>a[0]!=='today').map(a=>`<label style="display:block"><input type="checkbox" style="width:auto" value="${a[0]}" ${c.includes(a[0])?'checked':''}> ${esc(a[1])}</label>`).join('')+'<div class="row"><button class="btn" onclick="x13Ps()">حفظ</button><button class="btn ghost" onclick="x13X()">إلغاء</button></div>')};
+window.x13Ps=()=>{const l=[...document.querySelectorAll('.x13z input:checked')].map(i=>i.value).slice(0,8);try{localStorage.setItem('x13p'+ME,JSON.stringify(l))}catch(e){}fbDb.doc('mx/pin_'+ME).set({k:'pin',e:ME,l}).catch(()=>{});x13X();render()};
+const strip=()=>{const a=avail(),n=k=>(a.find(x=>x[0]===k)||[])[1];return`<div class="card"><div class="row" style="align-items:center">${pins().map(k=>bt(`x13N('${k}')`,esc(n(k)||k),'ghost')).join('')}${bt('x13Pn()','⚙ تخصيص','gold')}</div></div>`};
+
+/* ===== أرشيف ذكي لذكرى اليوم ===== */
+const canM=()=>isAdmin()||(((DB.cfg.p11||{})[ME]||{}).mdb!==undefined?!!DB.cfg.p11[ME].mdb:true);
+async function annLoad(){if(X.an&&X.an.d===today())return;const A=X.an={d:today(),l:[]};
+ try{if(!canM())return;const y=+today().slice(0,4),k=today().slice(5),s=await fbDb.collection('mart').get();s.forEach(c=>{const r=c.data().r||{};for(const i in r){const x=r[i];if(x.d&&x.d.slice(5)===k&&+x.d.slice(0,4)<y)A.l.push({id:i,n:x.n||'',y:y-+x.d.slice(0,4),u:x.u||'',c:0,p:0,v:0})}});
+  if(A.l.length){const[m,v]=await Promise.all([fbDb.collection('mx').where('k','in',['cov','arch','post','mtask']).get(),fbDb.collection('visits').get()]),mt=(t,n)=>{const w=nzz(n).split(' ').filter(Boolean);return w.length>1?w.slice(0,2).every(z=>t.includes(z)):t.includes(nzz(n))};
+   m.forEach(d=>{const o=d.data(),t=nzz((o.t||'')+' '+(o.n||''));A.l.forEach(a=>{if(mt(t,a.n))(o.k==='arch'||o.k==='post'?a.p++:a.c++)})});v.forEach(d=>{const o=d.data(),t=nzz(o.mn);A.l.forEach(a=>{if(o.mid===a.id||mt(t,a.n))a.v++})})}}catch(e){}
+ if(view==='today')render()}
+const annCard=()=>{const A=X.an;if(!A||!A.l.length)return'';return`<div class="card" style="border:2px solid var(--gold)"><b>🕯 ذكرى اليوم — أرشيف ذكي</b>${A.l.slice(0,5).map(a=>`<div class="row" style="align-items:center;margin-top:6px"><div><b>${esc(a.n)}</b> <span class="tag bad">الذكرى ${a.y}</span><div class="mut">تغطيات سابقة ${a.c} · منشورات ${a.p} · زيارات ${a.v} (مطابقة تقريبية بالاسم)</div></div>${bt(`x13Dr('${a.id}')`,'توليد مسودة','gold')}</div>`).join('')}</div>`};
+async function ai(t){try{const tk=await fbAuth.currentUser.getIdToken(),r=await fetch(DB.cfg.aiUrl,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({mode:'news',text:'أعد صياغة المنشور التالي بأسلوب رسمي مختصر:\n'+t})}),j=await r.json();return r.ok?j.text:null}catch(e){return null}}
+window.x13Dr=async id=>{const a=X.an.l.find(x=>x.id===id);if(!a)return;let t='في الذكرى '+a.y+' لاستشهاد البطل '+a.n+(a.u?'، من '+a.u:'')+'، تستذكر مديرية الشهداء والمضحين تضحياته الخالدة، سائلين الله أن يتغمده بواسع رحمته ويلهم ذويه الصبر والسلوان.\n\n#مديرية_الشهداء_والمضحين #شهداء_العراق';
+ for(;;){const r=await ask('مسودة منشور — '+a.n,{input:1,area:1,def:t,ok:'إرسال إلى الإنتاج',alt:DB.cfg.aiUrl?'تحسين بالذكاء':''});if(r===null)return;if(r==='ALT'){toast('جارٍ التحسين...');t=(await ai(t))||t;continue}
+  fbDb.doc('mx/'+uid()).set({k:'post',t:'ذكرى استشهاد '+a.n,pl:'',d:today(),w:ME==='admin'?'':ME,n:r,s:0,v:1,by:ME,ts:Date.now()}).catch(()=>{});AUD('إنتاج','مسودة ذكرى '+a.n);return toast('أُضيفت المسودة إلى مسار الإنتاج')}};
+
+/* ===== PDF رسمي ===== */
+const ldS=s=>new Promise((ok,no)=>{if(document.querySelector('script[data-x13="'+s+'"]'))return ok();const e=document.createElement('script');e.src=s;e.dataset.x13=s;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+async function pdf13(title,body,fn){toast('جارٍ تجهيز PDF...');
+ try{await ldS('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');await ldS('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  const d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;width:794px;background:#fff;color:#111;padding:36px;font-family:Cairo,Tahoma,sans-serif;direction:rtl;z-index:99999;font-size:15px';
+  d.innerHTML='<style>.p13 table{width:100%;border-collapse:collapse;margin:8px 0}.p13 th{background:#0B4F56;color:#fff}.p13 th,.p13 td{border:1px solid #bbb;padding:6px;text-align:center;font-size:13px}</style><div class="p13"><div style="display:flex;gap:12px;align-items:center;border-bottom:4px solid #C69C3A;padding-bottom:8px"><img src="'+LOGO+'" style="width:70px"><div><b style="font-size:20px;color:#0B4F56">'+esc(title)+'</b><div>مديرية الشهداء والمضحين — قسم الإعلام</div></div></div>'+body+'<div style="margin-top:26px;text-align:center;font-size:12px;color:#555">إعداد المهندس حسين الزيدي · '+today()+'</div></div>';
+  document.body.appendChild(d);await new Promise(r=>setTimeout(r,250));const c=await html2canvas(d,{scale:2,backgroundColor:'#fff',useCORS:true});d.remove();
+  const P=new jspdf.jsPDF('p','mm','a4'),sh=Math.floor(c.width*297/210);
+  for(let y=0,i=0;y<c.height;y+=sh,i++){const h=Math.min(sh,c.height-y),t=document.createElement('canvas');t.width=c.width;t.height=h;t.getContext('2d').drawImage(c,0,y,c.width,h,0,0,c.width,h);if(i)P.addPage();P.addImage(t.toDataURL('image/jpeg',.92),'JPEG',0,0,210,h*210/c.width)}
+  await saveFile({filename:fn+'.pdf',data:P.output('blob'),mime:'application/pdf'});toast('تم حفظ PDF')}
+ catch(e){toast('تعذّر إنشاء PDF (يحتاج اتصالاً لتحميل المكتبة أول مرة)')}}
+const tr=(a,b)=>'<tr><td style="width:30%;background:#eef3f4"><b>'+a+'</b></td><td style="text-align:right">'+esc(b||'—')+'</td></tr>',eqN=m=>(m.eq||[]).map(id=>(X.d.find(x=>x.id===id)||{}).n||'—').join('، ');
+window.x13Pd=id=>{const m=X.d.find(x=>x.id===id);if(!m)return;pdf13('تقرير مهمة ميدانية','<table>'+tr('المهمة',m.t)+tr('التاريخ والوقت',m.d+' '+(m.tm||''))+tr('المحافظة / الجهة',m.gov)+tr('جهة التنسيق',m.co)+tr('موقع التجمع',m.pl)+tr('المنفّذ',m.wn)+tr('الحالة',SG[si(m.st)][1])+tr('المعدات',eqN(m))+tr('الجاهزية',PF.filter(p=>(m.pf||{})[p[0]]).length+' / '+PF.length)+tr('رابط الخامات',m.raw)+tr('رابط النشر',m.url)+tr('ملاحظات',(m.c||[]).filter(c=>c.x).map(c=>c.un+': '+c.x).join(' | '))+'</table>','تقرير_مهمة_'+m.d)};
+window.x13Tx=id=>{const m=X.d.find(x=>x.id===id);if(!m)return;ask('نص المخاطبة',{input:1,area:1,ok:'نسخ',def:'م/ تقرير مهمة ميدانية\n\nبالإشارة إلى التبليغ الخاص بمهمة «'+m.t+'» بتاريخ '+m.d+(m.tm?' الساعة '+m.tm:'')+(m.gov?' في '+m.gov:'')+(m.pl?' (موقع التجمع: '+m.pl+')':'')+(m.co?'، وبالتنسيق مع '+m.co:'')+'، نعلمكم بأنه جرى تنفيذ المهمة بواسطة '+(m.wn||'')+' وحالتها: '+SG[si(m.st)][1]+'.'+(m.url?'\nرابط المادة: '+m.url:'')+'\n\nمع التقدير.\n\nقسم الإعلام — مديرية الشهداء والمضحين\nإعداد المهندس حسين الزيدي'}).then(r=>{if(r)cp(r)})};
+const _eq=V.eq;V.eq=()=>{const h=_eq();return isAdmin()?h+'<button class="btn gold" style="width:100%" onclick="x13EqP()">كشف المعدات PDF</button>':h};
+window.x13EqP=()=>pdf13('كشف المعدات والعهد','<table><tr><th>المعدة</th><th>الصنف</th><th>الحالة</th><th>بعهدة</th><th>الإرجاع</th></tr>'+X.d.filter(e=>e.k==='eq').map(e=>'<tr><td>'+esc(e.n)+'</td><td>'+esc(e.c||'')+'</td><td>'+esc(e.s)+'</td><td>'+esc((DB.emps.find(x=>x.id===e.w)||{}).name||'—')+'</td><td>'+esc(e.due||'—')+'</td></tr>').join('')+'</table>','كشف_المعدات_'+today());
+
+/* ===== دورة المهمة الموحدة ===== */
+window.x13New=()=>{if(!adm())return;const q=i=>$(i).value.trim(),t=q('x13t'),w=$('x13w').value;if(!t||!w)return toast('أدخل العنوان واختر المنفّذ');const e=DB.emps.find(x=>x.id===w),id=uid(),o={k:'mtask',t,gov:q('x13g'),co:q('x13c'),pl:q('x13p'),d:$('x13d').value||today(),tm:$('x13m').value,w,wn:e.name,wd:e.div||'',nt:q('x13n'),st:'notice',eq:[],pf:{},c:[],by:ME,ts:Date.now()};
+ fbDb.doc('mx/'+id).set(o).catch(()=>toast('تعذّر الحفظ'));DB.ann.push({id:uid(),e:w,t:'تبليغ مهمة ميدانية',x:t+' — '+o.d+(o.tm?' '+o.tm:'')+(o.pl?'\nالتجمع: '+o.pl:'')+(o.co?'\nالتنسيق: '+o.co:''),p:$('x13u').checked?2:1,ts:nowTs()});save();AUD('مهمة','إنشاء '+t);toast('تم إرسال التبليغ إلى '+e.name)};
+window.x13Pf=(id,k,v)=>doc(id,{['pf.'+k]:v});
+window.x13Fd=async(id,k,l)=>{const m=X.d.find(x=>x.id===id),v=await askP(l,m[k]||'');if(v!==null)doc(id,{[k]:v.trim()})};
+window.x13Eq=id=>{const m=X.d.find(x=>x.id===id);if(!m)return;const L=X.d.filter(e=>e.k==='eq'&&(e.s==='متوفرة'||(m.eq||[]).includes(e.id)));ov('<h2>حجز المعدات بعهدة '+esc(m.wn||'')+'</h2>'+(L.map(e=>`<label style="display:block"><input type="checkbox" style="width:auto" value="${e.id}" ${(m.eq||[]).includes(e.id)?'checked':''}> ${esc(e.n)} <span class="mut">${esc(e.c||'')}</span></label>`).join('')||'<div class="empty">لا توجد معدات متوفرة</div>')+`<div class="row"><button class="btn" onclick="x13Es('${id}')">تثبيت الحجز</button><button class="btn ghost" onclick="x13X()">إلغاء</button></div>`)};
+const rel=x=>fbDb.doc('mx/'+x).update({s:'متوفرة',w:'',due:'',mid:''}).catch(()=>{});
+window.x13Es=id=>{const m=X.d.find(x=>x.id===id),n=[...document.querySelectorAll('.x13z input:checked')].map(i=>i.value),o=m.eq||[];o.filter(x=>!n.includes(x)).forEach(rel);n.filter(x=>!o.includes(x)).forEach(x=>fbDb.doc('mx/'+x).update({s:'مستعارة',w:m.w,due:m.d,mid:id}).catch(()=>{}));doc(id,{eq:n});AUD('معدات','حجز '+n.length+' لمهمة '+m.t);x13X()};
+function fin(m){if(m.tk)return;if(!DB.tasks.some(x=>x.mid===m.id))DB.tasks.push({id:uid(),e:m.w,d:m.d,tm:m.tm||'',ty:'تغطية ميدانية',pl:m.pl||'',x:m.t,n:'من دورة المهمة الموحدة',mid:m.id});
+ if(off(m.d)&&!hasDuty(m.w,m.d))DB.duties.push({id:uid(),e:m.w,d:m.d,x:m.t,n:'تلقائي: مهمة في يوم عطلة',mid:m.id});
+ (m.eq||[]).forEach(rel);fbDb.doc('mx/'+uid()).set({k:'arch',t:m.t,d:m.d,pl:m.pl||'',url:m.url||'',tg:'تغطية ميدانية '+(m.gov||''),pid:m.id,by:ME,ts:Date.now()}).catch(()=>{});
+ DB.ann.push({id:uid(),e:m.w,t:'اعتماد مهمة',x:'تم اعتماد مهمة «'+m.t+'» وأُضيفت إلى إنجازاتك'+(off(m.d)?' ويوم تعويضي لرصيدك':''),p:0,ts:nowTs()});save();doc(m.id,{tk:1})}
+window.x13Go=async(id,to)=>{const m=X.d.find(x=>x.id===id);if(!m)return;
+ if(to==='field'&&PF.some(p=>!(m.pf||{})[p[0]])&&!await askC('قائمة الجاهزية غير مكتملة. الانطلاق رغم ذلك؟'))return;
+ if((to==='edit'&&m.st==='field'||to==='review')&&!m.raw)return toast('أدخل رابط الخامات أولاً');
+ if(to==='done'){if(!adm())return;fin(m)}
+ if(to==='edit'&&isAdmin()&&m.st!=='field')DB.ann.push({id:uid(),e:m.w,t:'إعادة مادة للمونتاج',x:'مهمة «'+m.t+'»: راجع ملاحظات المراجعة',p:1,ts:nowTs()}),save();
+ doc(id,{st:to,['h_'+to]:Date.now()});AUD('مهمة',m.t+' ← '+SG[si(to)][1])};
+window.x13Cm=async id=>{const x=await askP('التعليق / ملاحظة المراجعة','');if(x&&x.trim())fbDb.doc('mx/'+id).update({c:firebase.firestore.FieldValue.arrayUnion({u:ME,un:myN(),x:x.trim(),ts:Date.now()})}).catch(()=>toast('تعذّر الحفظ'))};
+window.x13Vo=async id=>{try{const s=await navigator.mediaDevices.getUserMedia({audio:true}),r=new MediaRecorder(s,{audioBitsPerSecond:16000}),ch=[],p=new Promise(ok=>r.onstop=ok);r.ondataavailable=e=>ch.push(e.data);r.start();const t=setTimeout(()=>r.state==='recording'&&r.stop(),30000);await ask('🎙 جارٍ التسجيل (حتى 30 ثانية)',{ok:'إيقاف وحفظ',nocancel:1});if(r.state==='recording')r.stop();await p;clearTimeout(t);s.getTracks().forEach(z=>z.stop());const b=new Blob(ch,{type:r.mimeType});if(b.size>400000)return toast('التسجيل كبير، اختصره');
+ const a=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)});fbDb.doc('mx/'+id).update({c:firebase.firestore.FieldValue.arrayUnion({u:ME,un:myN(),a,ts:Date.now()})}).catch(()=>{})}catch(e){toast('تعذّر التسجيل: تحقق من إذن الميكروفون')}};
+window.x13Dl=async id=>{if(!adm())return;const m=X.d.find(x=>x.id===id);if(m&&await askC('حذف المهمة وإرجاع معداتها؟')){(m.eq||[]).forEach(rel);fbDb.doc('mx/'+id).delete().catch(()=>{});AUD('مهمة','حذف '+m.t)}};
+function card(m){const i=si(m.st),od=m.st!=='done'&&m.d<today(),me=isAdmin()||m.w===ME,sup=isSup(m),ad=isAdmin(),pf=m.pf||{},I=m.id;let a='';
+ if(m.st==='notice'&&me)a+=bt(`x13Go('${I}','prep')`,'استلمت التبليغ ← تجهيز');
+ if(m.st==='prep'&&me)a+=bt(`x13Eq('${I}')`,'🎒 المعدات','ghost')+bt(`x13Go('${I}','field')`,'انطلاق للميدان');
+ if(m.st==='field'&&me)a+=bt(`x13Fd('${I}','raw','رابط الخامات')`,'رفع الخامات','ghost')+bt(`x13Go('${I}','edit')`,'انتهت التغطية ← مونتاج');
+ if(m.st==='edit'&&me)a+=bt(`x13Fd('${I}','raw','رابط الخامات')`,'الخامات','ghost')+bt(`x13Fd('${I}','es','حالة المونتاج')`,'حالة المونتاج','ghost')+bt(`x13Go('${I}','review')`,'إرسال للمراجعة');
+ if(m.st==='review'&&sup)a+=bt(`x13Go('${I}','approve')`,'اعتماد المراجعة')+bt(`x13Go('${I}','edit')`,'إعادة للمونتاج','red');
+ if(m.st==='approve'&&ad)a+=bt(`x13Fd('${I}','url','رابط النشر النهائي')`,'رابط النشر','ghost')+bt(`x13Go('${I}','done')`,'اعتماد نهائي ✔','gold')+bt(`x13Go('${I}','edit')`,'رفض وإعادة','red');
+ return`<div class="card"><b>${esc(m.t)}</b> <span class="tag ${m.st==='done'?'ok':od?'bad':'wip'}">${SG[i][1]}</span>${od?' <span class="tag bad">متأخرة</span>':''}
+ <div class="mut">${m.d} ${m.tm||''} · ${esc(m.wn||'')}${m.gov?' · '+esc(m.gov):''}${m.pl?' · تجمع: '+esc(m.pl):''}${m.co?' · تنسيق: '+esc(m.co):''}</div>
+ <div style="margin:6px 0">${SG.map((s,j)=>`<span class="tag ${j<i?'ok':j===i?'wip':''}">${s[1]}</span>`).join(' ')}</div>
+ ${(m.st==='notice'||m.st==='prep')&&me?PF.map(p=>`<label style="display:block"><input type="checkbox" style="width:auto" ${pf[p[0]]?'checked':''} onchange="x13Pf('${I}','${p[0]}',this.checked)"> ${p[1]}</label>`).join(''):''}
+ ${m.eq&&m.eq.length?`<div class="mut">🎒 ${esc(eqN(m))}</div>`:''}${m.raw?`<div class="mut">الخامات: ${esc(m.raw)}</div>`:''}${m.es?`<div class="mut">المونتاج: ${esc(m.es)}</div>`:''}${m.url?`<div class="mut">النشر: ${esc(m.url)}</div>`:''}${m.nt?`<div class="mut">${esc(m.nt)}</div>`:''}
+ ${(m.c||[]).map(c=>`<div class="mut">💬 ${esc(c.un||'')}: ${c.x?esc(c.x):''}${c.a&&/^data:audio\//.test(c.a)?'<audio controls src="'+c.a+'" style="max-width:100%"></audio>':''}</div>`).join('')}
+ <div class="row" style="margin-top:6px">${a}${bt(`x13Cm('${I}')`,'💬','ghost')}${bt(`x13Vo('${I}')`,'🎙','ghost')}${bt(`x13Pd('${I}')`,'PDF','ghost')}${bt(`x13Tx('${I}')`,'نص مخاطبة','ghost')}${ad?bt(`x13Dl('${I}')`,'حذف','ghost'):''}</div></div>`}
+V.mt=()=>{const t=today(),f=X.f;let L=X.d.filter(m=>m.k==='mtask'&&mineM(m));L=f==='od'?L.filter(m=>m.st!=='done'&&m.d<t):f==='dn'?L.filter(m=>m.st==='done'):L.filter(m=>m.st!=='done');L.sort((a,b)=>(a.d+(a.tm||'')).localeCompare(b.d+(b.tm||'')));
+ return H('المهمة الميدانية')+`<div class="card"><div class="row">${[['ac','النشطة'],['od','المتأخرة'],['dn','المنجزة']].map(c=>bt(`X.f='${c[0]}';render()`,c[1],f===c[0]?'gold':'ghost')).join('')}</div></div>`+
+ (isAdmin()?`<details class="card"><summary><b>+ تبليغ مهمة جديدة</b></summary><label>العنوان *</label><input id="x13t"><div class="row"><div><label>التاريخ</label><input type="date" id="x13d" value="${t}"></div><div><label>الوقت</label><input type="time" id="x13m"></div></div><label>المحافظة / الجهة</label><input id="x13g"><label>جهة التنسيق</label><input id="x13c"><label>موقع التجمع</label><input id="x13p"><label>المنفّذ *</label><select id="x13w"><option value="">—</option>${DB.emps.map(e=>`<option value="${e.id}">${esc(e.name||'موظف')}</option>`).join('')}</select><label>ملاحظات</label><input id="x13n"><label style="display:block"><input type="checkbox" id="x13u" style="width:auto"> عاجل</label><button class="btn" onclick="x13New()">إرسال التبليغ</button></details>`:'')+
+ (X.ld?(L.map(card).join('')||'<div class="empty">لا توجد مهام</div>'):'<div class="empty">جارٍ التحميل...</div>')};
+V.appr=()=>{const L=X.d.filter(m=>m.k==='mtask'&&((m.st==='review'&&isSup(m))||(m.st==='approve'&&isAdmin())||(m.w===ME&&(m.st==='review'||m.st==='approve')))).sort((a,b)=>(a.d+(a.tm||'')).localeCompare(b.d+(b.tm||'')));
+ return H('المراجعة والاعتماد')+'<p class="mut">المسار: مسودة المحرر ← مراجعة الإشراف ← اعتماد المدير. التعليقات نصية أو صوتية (30 ثانية).</p>'+(L.map(card).join('')||'<div class="empty">لا مواد بانتظار الإجراء</div>')};
+
+/* ===== الرئيسية + التبويبات + الربط ===== */
+const _t=V.today;V.today=()=>{const h=_t();if(!(authed&&ready))return h;try{return strip()+annCard()+h}catch(e){return h}};
+const RN={log:'سجل المهام',req:'طلبات الإجازة',rep:'تقارير الموظف'};
+TABS.push(['mt','🚀','مهمة ميدانية'],['appr','🧾','الاعتماد']);
+new MutationObserver(()=>{const o=document.getElementById('x7m');if(!o||o.dataset.g13)return;o.dataset.g13=1;const gs=o.querySelectorAll('.x12g');if(gs.length<3)return;const MV={'سجل المهام':0,'طلبات الإجازة':0,'مهمة ميدانية':0,'الاعتماد':1,'تقارير الموظف':1};o.querySelectorAll('.x12g button').forEach(b=>{const n=tl(b);if(n in MV)gs[MV[n]].appendChild(b)})}).observe(document.body,{childList:true});
+const IC={mt:['#34d399','#059669','#065f46','🚀'],appr:['#fbbf24','#d97706','#92400e','🧾']};
+const _r=render;
+render=function(){if(!authed)PV.on=0;TABS.forEach(t=>{if(RN[t[0]])t[2]=RN[t[0]]});_r();
+ try{chips();if(authed&&ready){lis();annLoad();sync13()}else if(X.u){X.u();X.u=null;X.d=[];X.ld=0;X.an=null}
+  document.querySelectorAll('#nav button').forEach(b=>{const m=(b.getAttribute('onclick')||'').match(/view='(\w+)'/),c=m&&IC[m[1]],i=b.querySelector('i');if(c&&i&&!i.querySelector('.x5t'))i.innerHTML='<span class="x5t" style="--c1:'+c[0]+';--c2:'+c[1]+';--c3:'+c[2]+';font-size:19px">'+c[3]+'</span>'})}catch(e){console.error('x13',e)}};
+render();
+})();
+</script>
 
 </body>
 </html>
