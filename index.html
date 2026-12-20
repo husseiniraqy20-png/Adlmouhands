@@ -1805,6 +1805,78 @@ render=function(){MY.forEach(t=>{const i=TABS.findIndex(x=>x[0]===t[0]);if(i>=0)
 render();
 })();
 </script>
+<!-- ===== x12: الصق هذا الملف كاملاً قبل </body> وبعد x11 (آخر شيء في الملف) ===== -->
+<script>
+(function(){
+if(window.__x12)return;window.__x12=1;
+const nzs=s=>String(s||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
+const lab=b=>{const c=b.cloneNode(true);c.querySelectorAll('.bdg').forEach(x=>x.remove());return c.textContent.trim()};
+
+/* ===== 1) المظهر ===== */
+const css=document.createElement('style');css.textContent=`
+header h1{white-space:normal!important;font-size:13px!important;line-height:1.25!important;overflow:visible!important}
+header small{white-space:normal!important;font-size:9.5px!important;line-height:1.25!important}
+header select{max-width:28vw!important}
+#x7m>div{display:block!important;padding:12px 12px calc(16px + env(safe-area-inset-bottom,0px))}
+#x7m button{min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;text-align:center;line-height:1.25}
+#x7m button .bdg{position:absolute;top:4px;inset-inline-end:6px;margin:0;animation:none}
+.x12s{width:100%;margin:0 0 6px;position:sticky;top:0;z-index:2}
+.x12h{margin:12px 2px 6px;color:var(--gold);font-weight:700;font-size:13px}
+.x12g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#x12f{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(145deg,#0e7480,#0B4F56);color:#fff;font-size:21px;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:35;cursor:pointer}
+#x12p{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:70px 14px}
+#x12p>div{background:var(--card);color:var(--tx);width:100%;max-width:480px;border-radius:16px;padding:12px;max-height:75vh;overflow:auto;border:1px solid var(--bd)}
+#x12p .it{display:flex;gap:10px;align-items:center;width:100%;text-align:right;background:none;border:0;border-bottom:1px solid var(--bd);padding:10px 4px;color:var(--tx);cursor:pointer}`;
+document.head.appendChild(css);
+
+/* ===== 2) «المزيد» مقسّمة إلى مجموعات مع بحث ===== */
+const GR=[['يومي',['اليوم','السجل','إنجاز','الرصيد','الطلبات','التبليغات','المحادثة']],['الإعلام',['الإنتاج','التقويم','الأرشيف','التحليلات','القوالب','المعدات','التغطيات','الذكاء','بطاقة','التواصل','التقارير']],['الشهداء',['قاعدة الشهداء','أثر الشهداء']],['الإدارة',[]]];
+new MutationObserver(()=>{const o=document.getElementById('x7m');if(!o||o.dataset.g)return;o.dataset.g=1;const g=o.firstElementChild;if(!g)return;
+ const bs=[...g.children],box=document.createElement('div'),sr=document.createElement('input');sr.className='x12s';sr.placeholder='ابحث عن قسم...';box.appendChild(sr);
+ const secs=GR.map(([t,l])=>{const h=document.createElement('div');h.className='x12h';h.textContent=t;const gg=document.createElement('div');gg.className='x12g';box.append(h,gg);return{h,gg,l}});
+ bs.forEach(b=>{const n=lab(b);b.dataset.n=nzs(n);(secs.find(s=>s.l.includes(n))||secs[3]).gg.appendChild(b)});
+ sr.oninput=()=>{const q=nzs(sr.value);bs.forEach(b=>b.style.display=!q||b.dataset.n.includes(q)?'':'none');secs.forEach(s=>{const v=[...s.gg.children].some(b=>b.style.display!=='none');s.h.style.display=s.gg.style.display=v?'':'none'})};
+ g.appendChild(box)}).observe(document.body,{childList:true});
+
+/* ===== 3) بحث سريع (زر 🔍) ===== */
+function pal(){if($('x12p'))return;const o=document.createElement('div');o.id='x12p';o.innerHTML='<div><input id="x12q" placeholder="اكتب اسم القسم..." autocomplete="off"><div id="x12l"></div></div>';document.body.appendChild(o);o.onclick=e=>{if(e.target===o)o.remove()};
+ const bs=[...document.querySelectorAll('#nav button')].filter(b=>b.id!=='x7b'),L=$('x12l'),q=$('x12q');
+ const draw=()=>{const k=nzs(q.value);L.innerHTML='';bs.forEach(b=>{const n=lab(b);if(k&&!nzs(n).includes(k))return;const it=document.createElement('button');it.className='it';const ic=b.querySelector('.x5t'),t=ic&&ic.textContent.trim();it.innerHTML='<span style="font-size:20px;min-width:26px;text-align:center">'+(t||'•')+'</span><span>'+n+'</span>';it.onclick=()=>{o.remove();b.click()};L.appendChild(it)});if(!L.children.length)L.innerHTML='<div class="empty">لا نتائج</div>'};
+ q.oninput=draw;draw();q.focus()}
+
+/* ===== 4) سجل أخطاء الجهاز ===== */
+const EK='mxErr',logE=m=>{try{if(/ResizeObserver/.test(m))return;const a=JSON.parse(localStorage.getItem(EK)||'[]');a.unshift({t:new Date().toISOString().slice(0,16).replace('T',' '),m:String(m).slice(0,200)});localStorage.setItem(EK,JSON.stringify(a.slice(0,30)))}catch(e){}};
+addEventListener('error',e=>logE((e.message||'')+' @'+(e.lineno||'')));
+addEventListener('unhandledrejection',e=>logE('promise: '+((e.reason&&(e.reason.code||e.reason.message))||e.reason)));
+
+/* ===== 5) نسخة احتياطية شاملة (ملفي) ===== */
+const _adm=V.adm;
+V.adm=()=>{let h=_adm();if(!isAdmin())return h;let a=[];try{a=JSON.parse(localStorage.getItem(EK)||'[]')}catch(e){}
+ return h+`<div class="card"><b>نسخة احتياطية شاملة</b><p class="mut">الموظفون والحضور والإنتاج والأرشيف والزيارات وقاعدة الشهداء.</p><button class="btn gold" onclick="x12BK()">حفظ نسخة شاملة JSON</button></div><div class="card"><b>سجل أخطاء هذا الجهاز (${a.length})</b>${a.slice(0,8).map(x=>'<div class="mut" dir="ltr" style="text-align:left">'+esc(x.t+' '+x.m)+'</div>').join('')||'<div class="mut">لا أخطاء</div>'}<button class="btn ghost sm" onclick="localStorage.removeItem('${EK}');render()">مسح</button></div>`};
+window.x12BK=async()=>{if(!adm())return;if(!navigator.onLine)return toast('تحتاج اتصالاً بالإنترنت');toast('جارٍ تجهيز النسخة...');
+ try{const o={ts:Date.now(),db:{cfg:DB.cfg,emps:DB.emps,att:DB.att,lv:DB.lv,tasks:DB.tasks,duties:DB.duties,reqs:DB.reqs,ann:DB.ann}};
+  for(const n of ['mx','visits','svc','mart']){const s=await fbDb.collection(n).get();o[n]=s.docs.map(d=>({id:d.id,...d.data()}))}
+  await saveFile({filename:'نسخة_شاملة_'+today()+'.json',data:new Blob([JSON.stringify(o)],{type:'application/json'}),mime:'application/json'});toast('تم حفظ النسخة الشاملة')}
+ catch(e){toast('تعذّر إنشاء النسخة ('+((e&&e.code)||'')+')')}};
+
+/* ===== 6) ملخص الشهر الجاهز للإدارة (المؤشرات) ===== */
+const _kpi=V.kpi;
+V.kpi=()=>{const h=_kpi();return isAdmin()?h+'<div class="card"><b>ملخص الشهر الجاهز</b><p class="mut">نص جاهز للنسخ والإرسال للإدارة العليا.</p><button class="btn gold" onclick="x12MS()">إنشاء ملخص الشهر</button></div>':h};
+window.x12MS=async()=>{if(!adm())return;const m=mk(today());toast('جارٍ التجميع...');
+ try{const g=async n=>(await fbDb.collection(n).get()).docs.map(d=>d.data()),[mx,vs]=await Promise.all([g('mx'),g('visits')]),inM=d=>mk(d||'')===m;
+  const pub=mx.filter(x=>x.k==='arch'&&inM(x.d)).length,prod=mx.filter(x=>x.k==='post'&&(x.s|0)<5).length,cov=mx.filter(x=>x.k==='cov'&&inM(x.d)).length,vd=vs.filter(v=>v.st==='منجزة'&&inM(v.d)).length,vp=vs.filter(v=>inM(v.d)).length,tk=DB.tasks.filter(t=>inM(t.d)).length;
+  let p=0,a=0;DB.emps.forEach(e=>{const s=stats(m,e.id);p+=s.pres;a+=s.ab});
+  const tx='ملخص نشاط قسم الإعلام — '+ML(m)+'\n\n• المواد المنشورة: '+pub+'\n• مواد قيد الإنتاج: '+prod+'\n• التغطيات: '+cov+'\n• الإنجازات المسجلة: '+tk+'\n• زيارات أثر الشهداء: '+vd+' منجزة من '+vp+'\n• الحضور: '+(p+a?Math.round(p/(p+a)*100):100)+'% ('+DB.emps.length+' موظف)\n\nإعداد المهندس حسين الزيدي';
+  const r=await ask('ملخص '+ML(m),{input:1,area:1,def:tx,ok:'نسخ'});if(r){try{await navigator.clipboard.writeText(r);toast('تم النسخ')}catch(e){toast('تعذّر النسخ')}}}
+ catch(e){toast('تعذّر التجميع ('+((e&&e.code)||'')+')')}};
+
+/* ===== الربط ===== */
+const _r=render;
+render=function(){TABS.forEach(t=>{if(t[0]==='aud')t[2]='التدقيق';if(t[0]==='fin')t[2]='تقرير المدير'});_r();
+ try{const f=$('x12f');if(authed&&ready){if(!f){const b=document.createElement('button');b.id='x12f';b.setAttribute('aria-label','بحث');b.textContent='🔍';b.onclick=pal;document.body.appendChild(b)}}else if(f)f.remove()}catch(e){console.error('x12',e)}};
+render();
+})();
+</script>
 
 </body>
 </html>
