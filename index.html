@@ -2019,6 +2019,29 @@ render=function(){if(!authed)PV.on=0;TABS.forEach(t=>{if(RN[t[0]])t[2]=RN[t[0]]}
 render();
 })();
 </script>
+<!-- ===== x13b: إصلاح الشريط العلوي — الصقه كاملاً قبل </body> وبعد x13 (آخر شيء) ===== -->
+<style>
+/* صف 1: الشعار + الاسم + الوضع الليلي + خروج  |  صف 2: المؤشرات + عرض + اختيار الموظف */
+header{flex-wrap:wrap!important;row-gap:5px!important;align-items:center!important}
+header::after{content:"";order:2;flex:0 0 100%;height:0}
+header>img,header>div:first-of-type,#x5th,#hin,#hout{order:1!important}
+header>div:first-of-type{flex:1 1 0!important;min-width:0!important}
+header h1,header small{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;display:block}
+header h1{font-size:15px!important}
+header small{font-size:10px!important}
+#x13h,header #hs{order:3!important}
+#x13h{flex:1 1 auto!important;flex-wrap:wrap;gap:5px!important;min-width:0}
+header #hs{flex:0 1 40vw!important;max-width:40vw!important;margin:0!important}
+#x13h .btn.sm{min-height:26px!important;padding:2px 10px!important;font-size:12px!important}
+.x13c{font-size:11px!important;padding:2px 8px!important}
+/* زر البحث العائم أصغر وشفاف قليلاً كي لا يغطي الجداول */
+#x12f{width:40px!important;height:40px!important;font-size:18px!important;opacity:.8;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important}
+</style>
+<script>
+/* يحدّث ارتفاع الشريط بعد التغيير ليبقى شريط التبويبات ملتصقاً به */
+(function(){const f=()=>{const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')};
+addEventListener('resize',f);setInterval(f,1500);setTimeout(f,300)})();
+</script>
 
 </body>
 </html>
