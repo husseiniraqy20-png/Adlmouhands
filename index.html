@@ -2222,27 +2222,63 @@ render();
 </script>
 <script>
 (function(){
-  function mountDDR1Button(){
-    if (document.getElementById('ddr1QuickBtn')) return;
-    const btn = document.createElement('button');
-    btn.id = 'ddr1QuickBtn';
-    btn.type = 'button';
-    btn.textContent = 'قالب ddr1';
-    btn.style.cssText = 'position:fixed;left:14px;bottom:84px;z-index:9990;background:#c9a24d;color:#102;border:0;border-radius:999px;padding:10px 16px;font-weight:800;font-size:13px;box-shadow:0 4px 14px #0007;cursor:pointer';
-    btn.onclick = () => {
-      if (typeof window.openDDR1Template === 'function') {
-        window.openDDR1Template();
-      } else {
-        window.open('ddr1.html?view=1', '_blank');
-      }
+  const oldBtn = document.getElementById('ddr1QuickBtn');
+  if (oldBtn) oldBtn.remove();
+
+  function getMartyrPayload(container){
+    const root = container || document;
+    const text = (root.innerText || '').trim();
+    const nameMatch = text.match(/(?:الشهيد(?:\s+البطل)?|الاسم\s+الثلاثي)\s*[:\-]?\s*([^\n]+)/);
+    const imgEl = root.querySelector('img[src^="data:"], img[src*="martPhotos"], img.m-logo, .card img');
+    return {
+      title: nameMatch ? nameMatch[1].trim().slice(0, 80) : '',
+      photo: imgEl ? imgEl.src : '',
+      sourceText: text.slice(0, 240)
     };
-    document.body.appendChild(btn);
   }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountDDR1Button);
-  } else {
-    mountDDR1Button();
+
+  function injectDDR1IntoCards(){
+    document.querySelectorAll('.card, .design-card, [class*="card"], [id*="card"]').forEach((card) => {
+      if (card.dataset.ddr1Bound) return;
+      const txt = card.innerText || '';
+      const isMartyrCard =
+        txt.includes('بطاقة شهيد') ||
+        txt.includes('الاسم الثلاثي') ||
+        txt.includes('تاريخ الاستشهاد') ||
+        card.closest('#x14') !== null;
+
+      if (!isMartyrCard) return;
+      card.dataset.ddr1Bound = '1';
+
+      const bar = document.createElement('div');
+      bar.style.cssText = 'display:flex;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid #c9a24d44';
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'فتح في قالب ddr1 (متحرك)';
+      btn.style.cssText = 'flex:1;background:#c9a24d;color:#102;border:0;border-radius:8px;padding:8px 12px;font-weight:800;font-size:12px;cursor:pointer';
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const payload = getMartyrPayload(card);
+        if (typeof window.openDDR1Template === 'function') {
+          window.openDDR1Template(payload);
+        } else {
+          window.open('ddr1.html?view=1', '_blank');
+        }
+      };
+
+      bar.appendChild(btn);
+      card.appendChild(bar);
+    });
   }
+
+  injectDDR1IntoCards();
+  const obs = new MutationObserver(() => {
+    const stray = document.getElementById('ddr1QuickBtn');
+    if (stray) stray.remove();
+    injectDDR1IntoCards();
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 
