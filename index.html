@@ -2186,6 +2186,40 @@ const _r=render;render=function(){_r();
 render();
 })();
 </script>
+<script>
+(function(){
+  const modalId = 'ddr1Modal';
+  function ensureModal(){
+    if (document.getElementById(modalId)) return;
+    const el = document.createElement('div');
+    el.id = modalId;
+    el.style.cssText = 'position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:#000b;padding:12px';
+    el.innerHTML = `
+      <div style="width:min(96vw,780px);height:min(90vh,860px);background:#0d333d;border:1px solid #c9a24d;border-radius:12px;display:flex;flex-direction:column;overflow:hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;color:#f4c66a;border-bottom:1px solid #c9a24d55">
+          <strong>قالب ذكرى استشهاد (ddr1)</strong>
+          <button type="button" id="ddr1Close" style="background:#c9a24d;color:#102;border:0;border-radius:6px;padding:4px 10px;font-weight:800;cursor:pointer">إغلاق</button>
+        </div>
+        <iframe id="ddr1Frame" src="about:blank" style="flex:1;width:100%;border:0;background:#06222a" loading="lazy"></iframe>
+      </div>`;
+    document.body.appendChild(el);
+    el.querySelector('#ddr1Close').onclick = () => {
+      el.style.display = 'none';
+      el.querySelector('#ddr1Frame').src = 'about:blank';
+    };
+  }
+  window.openDDR1Template = function(payload){
+    ensureModal();
+    const modal = document.getElementById(modalId);
+    const frame = document.getElementById('ddr1Frame');
+    frame.src = 'ddr1.html?view=1';
+    modal.style.display = 'flex';
+    if (payload) {
+      frame.onload = () => frame.contentWindow.postMessage({ type: 'DDR1_DATA', payload }, '*');
+    }
+  };
+})();
+</script>
 
 </body>
 </html>
