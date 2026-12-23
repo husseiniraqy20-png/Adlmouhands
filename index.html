@@ -2220,6 +2220,31 @@ render();
   };
 })();
 </script>
+<script>
+(function(){
+  function mountDDR1Button(){
+    if (document.getElementById('ddr1QuickBtn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'ddr1QuickBtn';
+    btn.type = 'button';
+    btn.textContent = 'قالب ddr1';
+    btn.style.cssText = 'position:fixed;left:14px;bottom:84px;z-index:9990;background:#c9a24d;color:#102;border:0;border-radius:999px;padding:10px 16px;font-weight:800;font-size:13px;box-shadow:0 4px 14px #0007;cursor:pointer';
+    btn.onclick = () => {
+      if (typeof window.openDDR1Template === 'function') {
+        window.openDDR1Template();
+      } else {
+        window.open('ddr1.html?view=1', '_blank');
+      }
+    };
+    document.body.appendChild(btn);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountDDR1Button);
+  } else {
+    mountDDR1Button();
+  }
+})();
+</script>
 
 </body>
 </html>
