@@ -1,4 +1,4 @@
-/* js/ddr1-export-dock.js — شريط تصدير فيديو HD مباشر من المنظومة (بديل آمن للتبويب المستقل) */
+/* js/ddr1-export-dock.js — شريط تصدير فيديو HD مباشر من المنظومة */
 (function () {
   if (window.__ddr1ExportDock) return;
   window.__ddr1ExportDock = true;
@@ -37,11 +37,12 @@
   }
 
   function ensureDock() {
-    if (document.getElementById('ddr1ExportDock')) return;
+    if (!document.body || document.getElementById('ddr1ExportDock')) return;
+
     const dock = document.createElement('div');
     dock.id = 'ddr1ExportDock';
     dock.style.cssText =
-      'position:fixed;bottom:14px;left:14px;z-index:99999;background:#121722;color:#fff;border:1px solid #c9a24d;border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-family:Cairo,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.45);max-width:calc(100vw - 28px);';
+      'position:fixed;bottom:12px;left:12px;right:12px;z-index:2147483647;background:#121722;color:#fff;border:1px solid #c9a24d;border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-family:Cairo,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.55);';
     dock.innerHTML = `
       <strong style="font-size:12px;color:#e5c173;">استوديو ddr1</strong>
       <select id="dockRatio" style="padding:6px 8px;border-radius:8px;background:#1b2333;color:#fff;border:1px solid #39445a;font-size:12px;">
@@ -50,7 +51,7 @@
         <option value="1:1">1:1 (1080×1080)</option>
       </select>
       <button id="dockEditBtn" type="button" style="padding:6px 10px;border-radius:8px;border:1px solid #c9a24d;background:transparent;color:#e5c173;font-weight:700;font-size:12px;cursor:pointer;">تعديل</button>
-      <button id="dockExportBtn" type="button" style="padding:7px 12px;border-radius:8px;border:0;background:#1f9d68;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">تصدير فيديو HD</button>
+      <button id="dockExportBtn" type="button" style="margin-inline-start:auto;padding:7px 12px;border-radius:8px;border:0;background:#1f9d68;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">تصدير فيديو HD</button>
       <span id="dockStatus" style="font-size:11px;color:#cbd5e1;"></span>
       <button id="dockHideBtn" type="button" title="إخفاء" style="background:none;border:0;color:#94a3b8;font-size:16px;cursor:pointer;">×</button>
     `;
@@ -187,9 +188,14 @@
     };
   }
 
-  window.addEventListener('storage', (e) => {
-    if (e.key === 'DDR1_PENDING_DATA') ensureDock();
-  });
+  // إظهار الشريط عند فتح القالب أو وجود بيانات له
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      if (sessionStorage.getItem('DDR1_PENDING_DATA') || /ddr1/i.test(location.href)) ensureDock();
+    });
+  } else if (sessionStorage.getItem('DDR1_PENDING_DATA') || /ddr1/i.test(location.href)) {
+    ensureDock();
+  }
 
   const origOpen = window.openDDR1Template;
   window.openDDR1Template = function (payload) {
