@@ -2269,15 +2269,17 @@ render();
       btn.type = 'button';
       btn.textContent = 'فتح في قالب ddr1 (متحرك)';
       btn.style.cssText = 'flex:1;background:#c9a24d;color:#102;border:0;border-radius:8px;padding:8px 12px;font-weight:800;font-size:12px;cursor:pointer';
-      btn.onclick = (e) => {
-        e.stopPropagation();
-        const payload = getMartyrPayload(card);
-        if (typeof window.openDDR1Template === 'function') {
-          window.openDDR1Template(payload);
-        } else {
-          window.open('ddr1.html?view=1', '_blank');
-        }
-      };
+        btn.onclick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const payload = typeof getMartyrPayload === 'function' ? getMartyrPayload(card) : {};
+    try { sessionStorage.setItem('DDR1_PENDING_DATA', JSON.stringify(payload || {})); } catch (_) {}
+    if (typeof window.openDDR1Template === 'function') {
+      try { window.openDDR1Template(payload); return; } catch (err) {}
+    }
+    window.open('ddr1.html?view=1', '_blank', 'noopener');
+  };
+
 
       bar.appendChild(btn);
       card.appendChild(bar);
