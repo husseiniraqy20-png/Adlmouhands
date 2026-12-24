@@ -2208,16 +2208,28 @@ render();
       el.querySelector('#ddr1Frame').src = 'about:blank';
     };
   }
-  window.openDDR1Template = function(payload){
-    ensureModal();
-    const modal = document.getElementById(modalId);
-    const frame = document.getElementById('ddr1Frame');
-    frame.src = 'ddr1.html?view=1';
-    modal.style.display = 'flex';
-    if (payload) {
-      frame.onload = () => frame.contentWindow.postMessage({ type: 'DDR1_DATA', payload }, '*');
+  window.openDDR1Template = function(payload) {
+  ensureModel();
+  const modal = document.getElementById(modalId);
+  const frame = document.getElementById('ddr1Frame');
+  modal.style.display = 'flex';
+  const send = () => {
+    if (payload && frame && frame.contentWindow) {
+      frame.contentWindow.postMessage({ type: 'DDR1_DATA', payload }, '*');
     }
   };
+  frame.onload = () => {
+    send();
+    setTimeout(send, 250);
+  };
+  const nextSrc = 'ddr1.html?view=1';
+  if (frame.getAttribute('src') === nextSrc) {
+    send();
+  } else {
+    frame.src = nextSrc;
+  }
+};
+
 })();
 </script>
 <script>
@@ -2281,6 +2293,7 @@ render();
   obs.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
+<script src="js/ai.js"></script>
 
 </body>
 </html>
