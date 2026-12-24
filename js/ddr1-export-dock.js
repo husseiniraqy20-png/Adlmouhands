@@ -1,7 +1,20 @@
-/* js/ddr1-export-dock.js — شريط تصدير فيديو HD مباشر من المنظومة */
+/* js/ddr1-export-dock.js — تصدير فيديو HD لبطاقة شهيد مفردة + محاولة التقاط القالب الفعلي */
 (function () {
-  if (window.__ddr1ExportDock) return;
-  window.__ddr1ExportDock = true;
+  if (window.__ddr1ExportDockV3) return;
+  window.__ddr1ExportDockV3 = true;
+
+  function pickSingleMartyr() {
+    try {
+      const raw = sessionStorage.getItem('DDR1_PENDING_DATA');
+      if (!raw) return null;
+      const p = JSON.parse(raw);
+      if (Array.isArray(p) && p.length) return p[0];
+      if (p && Array.isArray(p.items) && p.items.length) return p.items[0];
+      return p;
+    } catch (_) {
+      return null;
+    }
+  }
 
   function dims(ratio) {
     if (ratio === '4:5') return { w: 1080, h: 1350 };
@@ -36,6 +49,42 @@
     });
   }
 
+  async function tryCaptureRealTemplate(w, h) {
+    if (typeof window.html2canvas !== 'function') return null;
+    const frame = document.getElementById('ddr1Frame');
+    let target = null;
+    try {
+      if (frame && frame.contentDocument) {
+        target =
+          frame.contentDocument.querySelector('#ddr1Card, .ddr1-stage, .card-stage, main') ||
+          frame.contentDocument.body;
+      }
+    } catch (_) {}
+    if (!target) return null;
+
+    try {
+      const shot = await window.html2canvas(target, {
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: '#0b1d1c',
+        scale: 2
+      });
+      const out = document.createElement('canvas');
+      out.width = w;
+      out.height = h;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#0b1d1c';
+      ctx.fillRect(0, 0, w, h);
+      const sc = Math.min(w / shot.width, h / shot.height);
+      const dw = shot.width * sc;
+      const dh = shot.height * sc;
+      ctx.drawImage(shot, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      return out;
+    } catch (_) {
+      return null;
+    }
+  }
+
   function ensureDock() {
     if (!document.body || document.getElementById('ddr1ExportDock')) return;
 
@@ -58,28 +107,25 @@
     document.body.appendChild(dock);
 
     let custom = { title: '', meta: '', quote: '', photo: '' };
-    const syncFromStorage = () => {
-      try {
-        const raw = sessionStorage.getItem('DDR1_PENDING_DATA');
-        if (!raw) return;
-        const p = JSON.parse(raw);
-        custom.title = p.title || p.name || custom.title;
-        custom.meta = [p.date, p.place, p.unit].filter(Boolean).join(' • ') || custom.meta;
-        custom.quote = p.quote || p.sourceText || custom.quote;
-        custom.photo = p.photo || custom.photo;
-      } catch (_) {}
+    const sync = () => {
+      const p = pickSingleMartyr();
+      if (!p) return;
+      custom.title = p.title || p.name || custom.title;
+      custom.meta = [p.date, p.place, p.unit].filter(Boolean).join(' • ') || custom.meta;
+      custom.quote = p.quote || p.sourceText || custom.quote;
+      custom.photo = p.photo || custom.photo;
     };
-    syncFromStorage();
+    sync();
 
     document.getElementById('dockHideBtn').onclick = () => dock.remove();
 
     document.getElementById('dockEditBtn').onclick = () => {
-      syncFromStorage();
-      const title = prompt('الاسم / العنوان:', custom.title || 'الشهيد البطل');
+      sync();
+      const title = prompt('اسم الشهيد:', custom.title || '');
       if (title === null) return;
       const meta = prompt('الذكرى / القاطع / التشكيل:', custom.meta || '');
       if (meta === null) return;
-      const quote = prompt('نص الرثاء:', custom.quote || '');
+      const quote = prompt('عبارة الرثاء:', custom.quote || '');
       if (quote === null) return;
       custom = { ...custom, title: title.trim(), meta: meta.trim(), quote: quote.trim() };
       try { sessionStorage.setItem('DDR1_PENDING_DATA', JSON.stringify(custom)); } catch (_) {}
@@ -87,7 +133,7 @@
     };
 
     document.getElementById('dockExportBtn').onclick = async () => {
-      syncFromStorage();
+      sync();
       const status = document.getElementById('dockStatus');
       const btn = document.getElementById('dockExportBtn');
       const { w, h } = dims(document.getElementById('dockRatio').value);
@@ -99,18 +145,19 @@
         'video/webm'
       ];
       const mimeType = mimeCandidates.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      if (!canvas.captureStream || !mimeType) {
-        status.textContent = 'غير مدعوم على هذا الجهاز';
-        return;
-      }
+      if (!mimeType) { status.textContent = 'غير مدعوم'; return; }
 
       btn.disabled = true;
       status.textContent = '0%';
-      const img = await loadImg(custom.photo);
+
+      const realShot = await tryCaptureRealTemplate(w, h);
+      const photoImg = realShot ? null : await loadImg(custom.photo);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
       const ctx = canvas.getContext('2d');
+
       const stream = canvas.captureStream(30);
       const chunks = [];
       const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 9000000 });
@@ -123,45 +170,53 @@
 
       const draw = (now) => {
         const t = Math.min(1, (now - t0) / dur);
-        const zoom = 1 + t * 0.06;
-        const g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, '#0d1118');
-        g.addColorStop(1, '#1b2230');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h);
+        const zoom = 1 + t * 0.05;
 
-        ctx.strokeStyle = '#c9a24d';
-        ctx.lineWidth = 10;
-        ctx.strokeRect(36, 36, w - 72, h - 72);
+        if (realShot) {
+          ctx.fillStyle = '#0b1d1c';
+          ctx.fillRect(0, 0, w, h);
+          const dw = w * zoom;
+          const dh = h * zoom;
+          ctx.drawImage(realShot, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        } else {
+          const g = ctx.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0, '#0b1d1c');
+          g.addColorStop(1, '#122926');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#c9a24d';
+          ctx.lineWidth = 10;
+          ctx.strokeRect(36, 36, w - 72, h - 72);
 
-        const bw = w - 220, bh = Math.round(h * 0.44), bx = 110, by = 140;
-        ctx.save();
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 36);
-        else ctx.rect(bx, by, bw, bh);
-        ctx.clip();
-        if (img) {
-          const iw = img.width * zoom, ih = img.height * zoom;
-          const sc = Math.max(bw / iw, bh / ih);
-          ctx.drawImage(img, bx + (bw - iw * sc) / 2, by + (bh - ih * sc) / 2, iw * sc, ih * sc);
+          const bw = w - 220, bh = Math.round(h * 0.44), bx = 110, by = 140;
+          ctx.save();
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 36);
+          else ctx.rect(bx, by, bw, bh);
+          ctx.clip();
+          if (photoImg) {
+            const iw = photoImg.width * zoom, ih = photoImg.height * zoom;
+            const sc = Math.max(bw / iw, bh / ih);
+            ctx.drawImage(photoImg, bx + (bw - iw * sc) / 2, by + (bh - ih * sc) / 2, iw * sc, ih * sc);
+          }
+          ctx.restore();
+
+          ctx.direction = 'rtl';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#e5c173';
+          ctx.font = '700 54px Cairo, sans-serif';
+          ctx.fillText(custom.title || 'الشهيد البطل', w / 2, by + bh + 100);
+
+          ctx.fillStyle = '#d6dce8';
+          ctx.font = '600 34px Cairo, sans-serif';
+          ctx.fillText(custom.meta || '', w / 2, by + bh + 165);
+
+          ctx.fillStyle = '#fff';
+          ctx.font = '400 38px Cairo, sans-serif';
+          wrapLines(ctx, custom.quote || '', w - 160, 4).forEach((ln, i) => {
+            ctx.fillText(ln, w / 2, by + bh + 250 + i * 56);
+          });
         }
-        ctx.restore();
-
-        ctx.direction = 'rtl';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#e5c173';
-        ctx.font = '700 54px Cairo, sans-serif';
-        ctx.fillText(custom.title || 'بطاقة شهيد', w / 2, by + bh + 100);
-
-        ctx.fillStyle = '#d6dce8';
-        ctx.font = '600 34px Cairo, sans-serif';
-        ctx.fillText(custom.meta || '', w / 2, by + bh + 165);
-
-        ctx.fillStyle = '#fff';
-        ctx.font = '400 38px Cairo, sans-serif';
-        wrapLines(ctx, custom.quote || '', w - 160, 4).forEach((ln, i) => {
-          ctx.fillText(ln, w / 2, by + bh + 250 + i * 56);
-        });
 
         status.textContent = Math.round(t * 100) + '%';
         if (t < 1) requestAnimationFrame(draw);
@@ -183,12 +238,11 @@
         a.click();
         setTimeout(() => URL.revokeObjectURL(u), 1500);
       }
-      status.textContent = 'تم (' + ext.toUpperCase() + ')';
+      status.textContent = realShot ? 'تم (قالب)' : 'تم (مفرد)';
       btn.disabled = false;
     };
   }
 
-  // إظهار الشريط عند فتح القالب أو وجود بيانات له
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       if (sessionStorage.getItem('DDR1_PENDING_DATA') || /ddr1/i.test(location.href)) ensureDock();
