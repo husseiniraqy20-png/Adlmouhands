@@ -2272,8 +2272,21 @@ render();
         btn.onclick = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const payload = typeof getMartyrPayload === 'function' ? getMartyrPayload(card) : {};
-    try { sessionStorage.setItem('DDR1_PENDING_DATA', JSON.stringify(payload || {})); } catch (_) {}
+    const rawPayload = typeof getMartyrPayload === 'function' ? getMartyrPayload(card) : {};
+const cleanTitle = String(rawPayload.title || rawPayload.sourceText || '')
+  .split(/\r?\n|شهداء هذا اليوم|بيانات فقط/)[0]
+  .replace(/^.*?:\s*\d*\s*/, '')
+  .trim()
+  .slice(0, 80);
+const payload = {
+  name: cleanTitle || 'الشهيد البطل',
+  title: cleanTitle || 'الشهيد البطل',
+  photo: rawPayload.photo || '',
+  sourceText: cleanTitle || ''
+};
+window.__DDR1_LAST_PAYLOAD = payload;
+try { sessionStorage.setItem('DDR1_PENDING_DATA', JSON.stringify(payload)); } catch (_) {}
+
     if (typeof window.openDDR1Template === 'function') {
       try { window.openDDR1Template(payload); return; } catch (err) {}
     }
