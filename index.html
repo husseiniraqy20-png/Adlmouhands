@@ -2400,6 +2400,103 @@ render=function(){_r();if(view==='card')setTimeout(addButton,350)};
 render();
 })();
 </script>
+<!-- ===== x16: تعديل قالب استوديو ذكرى اليوم. الصقه كاملاً قبل </body> (آخر شيء، بعد x15) ===== -->
+<script>
+(function(){
+if(window.__x16)return;window.__x16=1;
+const KEY='x16cfg',IV='#f7f1e3',GOLD='#d4b06a',BG='#06242b',BG2='#0e4a55';
+let C={t:{},add:[],bg:BG,bg2:BG2,gold:GOLD,back:'',alpha:40,logo:'',noLogo:0,noBorder:0};
+try{Object.assign(C,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const texts=new Set(),cache={};
+const pic=s=>{if(!cache[s]){cache[s]=new Image();cache[s].src=s}return cache[s]};
+const ready=i=>i.complete&&i.naturalWidth;
+[C.back,C.logo,...C.add.map(a=>a.img)].forEach(s=>s&&pic(s));
+
+/* ===== اعتراض رسم الاستوديو فقط ===== */
+const P=CanvasRenderingContext2D.prototype,o={};
+['fillRect','fillText','fill','stroke','strokeRect','drawImage'].forEach(k=>o[k]=P[k]);
+const mine=g=>g.canvas.__x14;
+function paint(g,prop,fn){const v=g[prop];if(v===GOLD&&C.gold!==GOLD){g[prop]=C.gold;fn();g[prop]=v}else fn()}
+P.fillRect=function(x,y,w,h){
+ if(x===-190&&y===-25&&w===380&&h===50){ /* الشريط الأسود: لا يُرسم */
+  this.canvas.__x14=1;const b=C.back&&pic(C.back);
+  if(b&&ready(b)){const c=this.canvas,k=Math.max(c.width/b.width,c.height/b.height);this.save();this.setTransform(1,0,0,1,0,0);this.globalAlpha=C.alpha/100;o.drawImage.call(this,b,(c.width-b.width*k)/2,(c.height-b.height*k)/2,b.width*k,b.height*k);this.restore()}
+  return}
+ if(!mine(this))return o.fillRect.call(this,x,y,w,h);
+ paint(this,'fillStyle',()=>o.fillRect.call(this,x,y,w,h))};
+P.fillText=function(s,...a){
+ if(!mine(this))return o.fillText.call(this,s,...a);
+ if(s==='إعداد المهندس حسين الزيدي')return;
+ texts.add(s);const e=C.t[s]||{};if(e.hide)return;
+ this.save();if(e.color)this.fillStyle=e.color;else if(this.fillStyle===GOLD)this.fillStyle=C.gold;
+ if(e.size&&e.size!==100){this.font=this.font.replace(/([\d.]+)px/,(m,n)=>n*e.size/100+'px');if(a[2])a[2]*=Math.max(1,e.size/100)}
+ o.fillText.call(this,e.text||s,...a);this.restore()};
+P.fill=function(...a){if(!mine(this))return o.fill.apply(this,a);if(this.fillStyle===IV&&C.noLogo)return;paint(this,'fillStyle',()=>o.fill.apply(this,a))};
+P.stroke=function(...a){if(!mine(this))return o.stroke.apply(this,a);paint(this,'strokeStyle',()=>o.stroke.apply(this,a))};
+P.strokeRect=function(x,y,w,h){if(!mine(this))return o.strokeRect.call(this,x,y,w,h);if(x===24&&y===24&&C.noBorder)return;paint(this,'strokeStyle',()=>o.strokeRect.call(this,x,y,w,h))};
+P.drawImage=function(i,...a){
+ if(i&&i.__x14)decorate(i);
+ if(mine(this)&&i.naturalWidth===520&&i.naturalHeight===483){ /* الشعار */
+  if(C.noLogo)return;const l=C.logo&&pic(C.logo);
+  if(l&&ready(l)){const[x,y,w,h]=a,k=Math.min(w/l.width,h/l.height);return o.drawImage.call(this,l,x+(w-l.width*k)/2,y+(h-l.height*k)/2,l.width*k,l.height*k)}}
+ return o.drawImage.call(this,i,...a)};
+const stop=CanvasGradient.prototype.addColorStop;
+CanvasGradient.prototype.addColorStop=function(p,c){return stop.call(this,p,c===BG?C.bg:c===BG2?C.bg2:c)};
+
+/* ===== الإضافات (نصوص وصور) على كل صفحة ===== */
+function decorate(c){
+ if(c.__done)return;c.__done=1;const g=c.getContext('2d'),W=c.width/2,H=c.height/2;
+ g.save();g.setTransform(2,0,0,2,0,0);
+ C.add.forEach(a=>{const x=W*a.x/100,y=H*a.y/100;
+  if(a.img){const i=pic(a.img);if(ready(i)){const w=W*a.size/100,h=w*i.height/i.width;o.drawImage.call(g,i,x-w/2,y-h/2,w,h)}}
+  else{g.font='700 '+a.size+'px Cairo,Tahoma';g.fillStyle=a.color;g.textAlign='center';g.direction='rtl';String(a.text).split('\n').forEach((s,j)=>o.fillText.call(g,s,x,y+j*a.size*1.45))}});
+ g.restore()}
+['toBlob','toDataURL'].forEach(k=>{const f=HTMLCanvasElement.prototype[k];HTMLCanvasElement.prototype[k]=function(...a){if(this.__x14)decorate(this);return f.apply(this,a)}});
+
+/* ===== لوحة التعديل ===== */
+let openP=false,cur='',scroll=0,timer;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){toast('الذاكرة ممتلئة، احذف صورة مضافة')}};
+function redraw(){save();clearTimeout(timer);timer=setTimeout(()=>{const s=document.getElementById('x14'),b=s&&s.querySelector('[onclick^="x14Mode"].gold');if(b){scroll=s.scrollTop;b.click()}},150)}
+function readImg(f,cb){const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;o.drawImage.call(c.getContext('2d'),i,0,0,c.width,c.height);URL.revokeObjectURL(u);const d=c.toDataURL('image/png');pic(d).onload=redraw;cb(d)};i.src=u}
+function panel(){
+ const d=document.createElement('details');d.id='x16';d.className='card';d.open=openP;d.ontoggle=()=>openP=d.open;
+ d.innerHTML='<summary><b>✏️ تعديل القالب</b></summary>';
+ const add=(tag,label,p=d)=>{if(label){const l=document.createElement('label');l.textContent=label;l.style.display='block';p.append(l)}const e=document.createElement(tag);p.append(e);return e};
+ const inp=(label,type,val,fn,p)=>{const i=add('input',label,p);i.type=type;if(type==='range'){i.min=0;i.max=200}i.value=val;i.onchange=()=>{fn(type==='range'?+i.value:i.value);redraw()};return i};
+ const file=(label,fn,p)=>{const i=add('input',label,p);i.type='file';i.accept='image/*';i.onchange=()=>i.files[0]&&readImg(i.files[0],v=>{fn(v);save()})};
+ const btn=(t,fn,p)=>{const b=add('button','',p);b.className='btn ghost sm';b.textContent=t;b.style.margin='4px';b.onclick=()=>{fn();redraw()}};
+ const chk=(t,k)=>{const l=add('label');l.style.display='block';const i=document.createElement('input');i.type='checkbox';i.style.width='auto';i.checked=!!C[k];i.onchange=()=>{C[k]=i.checked?1:0;redraw()};l.append(i,' '+t)};
+ /* كل نص ظاهر في القالب */
+ const sel=add('select','تعديل نص من القالب');sel.add(new Option('— اختر —',''));
+ [...texts].forEach(s=>sel.add(new Option((C.t[s]&&C.t[s].text)||s,s,false,s===cur)));
+ const box=add('div');
+ const edit=()=>{box.innerHTML='';if(!cur)return;const e=()=>C.t[cur]=C.t[cur]||{};const v=C.t[cur]||{};
+  inp('النص الجديد','text',v.text||cur,x=>e().text=x,box);inp('اللون','color',v.color||IV,x=>e().color=x,box);
+  inp('الحجم %','range',v.size||100,x=>e().size=Math.max(30,x),box);
+  btn(v.hide?'إظهار النص':'حذف النص من القالب',()=>e().hide=!v.hide,box);btn('استرجاع الأصلي',()=>delete C.t[cur],box)};
+ sel.onchange=()=>{cur=sel.value;edit()};edit();
+ /* الألوان والخلفية والشعار */
+ inp('لون الخلفية','color',C.bg,v=>C.bg=v);inp('لون وسط الخلفية','color',C.bg2,v=>C.bg2=v);inp('لون الإطار والعناوين','color',C.gold,v=>C.gold=v);
+ file('صورة خلفية',v=>C.back=v);inp('وضوح صورة الخلفية','range',C.alpha,v=>C.alpha=Math.min(100,v));
+ if(C.back)btn('حذف صورة الخلفية',()=>C.back='');
+ file('تغيير الشعار',v=>C.logo=v);chk('إخفاء الشعار','noLogo');chk('إخفاء الإطار','noBorder');
+ /* الإضافات */
+ C.add.forEach((a,n)=>{const b=add('div');b.className='card';add('b','',b).textContent=(a.img?'صورة':'نص')+' مضاف '+(n+1);
+  if(!a.img){const t=add('textarea','',b);t.value=a.text;t.onchange=()=>{a.text=t.value;redraw()};inp('اللون','color',a.color,v=>a.color=v,b)}
+  inp(a.img?'العرض %':'حجم الخط','range',a.size,v=>a.size=Math.max(5,v),b);
+  inp('أفقياً','range',a.x,v=>a.x=v,b).max=100;inp('عمودياً','range',a.y,v=>a.y=v,b).max=100;
+  b.querySelectorAll('input[type=range]').forEach((r,j)=>{if(j){r.max=100;r.value=j===1?a.x:a.y}});
+  btn('حذف',()=>C.add.splice(n,1),b)});
+ btn('➕ إضافة نص',()=>C.add.push({text:'نص جديد',size:36,color:IV,x:50,y:88}));
+ file('➕ إضافة صورة',v=>C.add.push({img:v,size:25,x:50,y:50}));
+ btn('↺ إرجاع القالب الأصلي',()=>{if(confirm('حذف كل التعديلات؟')){C={t:{},add:[],bg:BG,bg2:BG2,gold:GOLD,back:'',alpha:40,logo:'',noLogo:0,noBorder:0};cur=''}});
+ return d}
+new MutationObserver(()=>{const v=document.getElementById('x14v');if(!v||!v.children.length)return;
+ [...v.children].forEach(c=>{if(c.__x14)decorate(c)});
+ if(!document.getElementById('x16')){v.before(panel());if(scroll){document.getElementById('x14').scrollTop=scroll;scroll=0}}
+}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 
 </body>
 </html>
