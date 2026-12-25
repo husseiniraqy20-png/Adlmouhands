@@ -2312,6 +2312,94 @@ try { sessionStorage.setItem('DDR1_PENDING_DATA', JSON.stringify(payload)); } ca
 <script src="js/export.js"></script>
 <script src="js/ddr1-studio.js"></script>
 <script src="js/ddr1-export-dock.js"></script>
+<!-- ===== x15: ربط ddr1 ببطاقة الشهيد + حفظ فيديو. الصقه كاملاً قبل </body> (آخر شيء، بعد ملفات js) ===== -->
+<script>
+(function(){
+if(window.__x15)return;window.__x15=1;
+let busy=false, stop=false;
+const el=(t,css,txt)=>{const e=document.createElement(t);if(css)e.style.cssText=css;if(txt)e.textContent=txt;return e};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+function cardData(){
+  const c=document.getElementById('mcCard');if(!c)return null;
+  const t=s=>(c.querySelector(s)||{}).textContent?.trim()||'';
+  const b=[...c.querySelectorAll('.m-cell b')].map(x=>x.textContent.trim());
+  const p=c.querySelector('.m-pic');
+  const m=p&&p.style.backgroundImage.match(/url\(["']?(.*?)["']?\)$/);
+  return{name:t('.m-name'),title:t('.m-name'),date:b[0]||'',place:b[1]||'',unit:b[2]||'',
+    quote:t('.m-quote'),photo:m?m[1]:'',sourceText:t('.m-name')};
+}
+
+function open(data){
+  if(document.getElementById('x15'))return;
+  const o=el('div','position:fixed;inset:0;z-index:9999;background:#06222a;display:flex;flex-direction:column;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 8px calc(8px + env(safe-area-inset-bottom,0px))');o.id='x15';
+  const f=el('iframe','flex:1;width:100%;border:0;border-radius:10px');
+  const msg=el('div','color:#fff;text-align:center;font-size:13px','');
+  const row=el('div','display:flex;gap:8px;align-items:center');
+  const sec=el('input','width:70px;margin:0');sec.type='number';sec.value=20;sec.min=5;sec.max=120;sec.setAttribute('aria-label','مدة الفيديو بالثواني');
+  const rec=el('button','flex:1','حفظ كفيديو');rec.className='btn gold';
+  const x=el('button','','إغلاق');x.className='btn red';
+  row.append(sec,el('span','color:#fff','ثانية'),rec,x);
+  o.append(f,msg,row);document.body.appendChild(o);
+
+  // يعيد تحميل القالب (ليبدأ الحركة من أولها) ثم يرسل البيانات
+  const load=()=>new Promise(ok=>{
+    f.onload=async()=>{
+      const send=()=>f.contentWindow.postMessage({type:'DDR1_DATA',payload:data},'*');
+      send();await wait(300);send();await wait(700);ok();
+    };
+    try{sessionStorage.setItem('DDR1_PENDING_DATA',JSON.stringify(data))}catch(e){}
+    f.src='ddr1.html?view=1&t='+Date.now();
+  });
+  load();
+
+  x.onclick=()=>{stop=true;o.remove()};
+  rec.onclick=async()=>{
+    if(busy)return;busy=true;stop=false;rec.disabled=true;
+    try{
+      msg.textContent='جارٍ تجهيز القالب...';
+      await load();
+      const cv=[...f.contentDocument.querySelectorAll('canvas')]
+        .sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+      if(!cv){msg.textContent='قالب ddr1 لا يرسم على canvas، أرسل لي ملف ddr1.html لأضيف التسجيل داخله';return}
+      if(!window.MediaRecorder||!cv.captureStream){msg.textContent='هذا الجهاز لا يدعم تسجيل الفيديو';return}
+      const mt=['video/mp4;codecs=avc1.640028','video/mp4','video/webm;codecs=vp9','video/webm']
+        .find(m=>MediaRecorder.isTypeSupported(m))||'';
+      const stream=cv.captureStream(30);
+      const mr=new MediaRecorder(stream,mt?{mimeType:mt,videoBitsPerSecond:12e6}:{videoBitsPerSecond:12e6});
+      const parts=[];mr.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+      const done=new Promise(r=>mr.onstop=r);
+      mr.start(500);
+      const total=Math.min(120,Math.max(5,+sec.value||20));
+      for(let i=total;i>0&&!stop;i--){msg.textContent='جارٍ التسجيل، باقي '+i+' ثانية ('+cv.width+'×'+cv.height+')';await wait(1000)}
+      mr.stop();await done;stream.getTracks().forEach(k=>k.stop());
+      if(stop)return;
+      const type=(mr.mimeType||mt||'video/webm').split(';')[0];
+      msg.textContent='جارٍ الحفظ...';
+      await saveFile({filename:'ddr1_'+(data.name||'شهيد').replace(/\s+/g,'_')+(type.includes('mp4')?'.mp4':'.webm'),
+        data:new Blob(parts,{type}),mime:type});
+      msg.textContent='تم حفظ الفيديو';
+    }catch(e){console.error('x15',e);msg.textContent='تعذّر التسجيل: '+(e.message||e.name)}
+    finally{busy=false;rec.disabled=false}
+  };
+}
+
+// يستبدل الدالة القديمة التي كانت تتعطل (ensureModel)
+window.openDDR1Template=p=>open(Object.assign({},cardData()||{},p||{}));
+
+function addButton(){
+  const app=document.getElementById('mcApp');
+  if(!app||app.querySelector('#x15b'))return;
+  const b=el('button','width:100%;margin-bottom:12px','فتح البطاقة في قالب ddr1 وحفظها فيديو');
+  b.id='x15b';b.className='btn gold';
+  b.onclick=()=>open(cardData());
+  app.insertBefore(b,app.children[1]);
+}
+const _r=render;
+render=function(){_r();if(view==='card')setTimeout(addButton,350)};
+render();
+})();
+</script>
 
 </body>
 </html>
