@@ -93,7 +93,7 @@ const ready=i=>i.complete&&i.naturalWidth;
 document.fonts.load('700 30px Tajawal','شهيد');document.fonts.load('700 70px Amiri','شهيد');
 const clamp=v=>Math.min(1,Math.max(0,v)),ease=v=>1-Math.pow(1-clamp(v),3);
 const ARCH=new Path2D('M657 540V278Q668 252 718 236Q724 184 786 160Q816 150 838 126Q860 150 890 160Q952 184 955 236Q1000 250 1008 278V540Z');
-let t0=null;const restart=()=>{t0=null};
+let t0=null;const restart=()=>{t0=null};window.ddrRestart=restart;
 
 /* أشكال إطار الصورة */
 const CX=833,CY=335,poly=pts=>{const p=new Path2D();pts.forEach((q,i)=>p[i?'lineTo':'moveTo'](CX+q[0],CY+q[1]));p.closePath();return p};
@@ -184,9 +184,9 @@ function overlay(now){
  el('logo',145,147,()=>logoLayer(now));
  el('icons',967,725,()=>{for(const[l,t,w,h,s]of D.icons)sprite(s,[l,t,w,h],6,'pop',now)});
  for(const k in B){const[l,t,w,h,f,d,c]=B[k];el(k,l+w/2,t+h/2,o=>{
-  if(orig[k]==Z[k]&&!o.color&&!o.font)sprite(D[k],k=='head'?[385,56,277,52]:[236,108,474,126],d,k=='head'?'pop':'hero',now);
-  else textBox(Z[k],[l,t,w,h],f,d,o.color||(c=='g'?'#f4c66a':'#fff'),o.font||(k=='title'?'Amiri':'Tajawal'),now)})}
- Z.extra.forEach(o=>{x.save();x.direction='rtl';x.textAlign='left';x.textBaseline='top';x.font='700 '+o.size+'px Tajawal,Tahoma';x.fillStyle=o.color||'#fff';x.shadowColor='#000';x.shadowBlur=4;x.direction='ltr';
+  if(orig[k]==Z[k]&&!o.color&&!o.font&&!window.ddrFont)sprite(D[k],k=='head'?[385,56,277,52]:[236,108,474,126],d,k=='head'?'pop':'hero',now);
+  else textBox(Z[k],[l,t,w,h],f,d,o.color||(c=='g'?'#f4c66a':'#fff'),o.font||window.ddrFont||(k=='title'?'Amiri':'Tajawal'),now)})}
+ Z.extra.forEach(o=>{x.save();x.direction='rtl';x.textAlign='left';x.textBaseline='top';x.font='700 '+o.size+'px '+(window.ddrFont||'Tajawal')+',Tahoma';x.fillStyle=o.color||'#fff';x.shadowColor='#000';x.shadowBlur=4;x.direction='ltr';
   String(o.text).split('\n').forEach((s,i)=>x.fillText(s,o.x,o.y+o.size*(.2+i*1.5)));x.restore()});
 }
 const base=draw;
@@ -256,7 +256,7 @@ panel=function(){
   const t=add('textarea','الكلام');t.rows=cur=='para'?5:2;t.value=extra?o.text:Z[cur];t.oninput=()=>{if(extra)o.text=t.value;else Z[cur]=ED.v[cur]=t.value;render();save()};
   color('اللون',o.color||(extra?'#ffffff':B[cur][6]=='g'?'#f4c66a':'#ffffff'),v=>o.color=v);
   if(extra){range('حجم الخط',12,90,o.size,v=>{o.size=v;render()});range('أفقياً',0,1000,o.x,v=>{o.x=v;render()});range('عمودياً',0,1100,o.y,v=>{o.y=v;render()});btn('🗑 حذف النص',()=>{ED.extra.splice(+cur.slice(1),1);cur='name';render();save();panel()})}
-  else{pick('الخط',{'':'الأصلي',Tajawal:'Tajawal',Amiri:'Amiri',Arial:'Arial'},o.font,v=>o.font=v);place(cur)}
+  else{pick('الخط',{'':'الأصلي',Tajawal:'Tajawal',Amiri:'Amiri',Cairo:'Cairo','Aref Ruqaa':'رقعة','Reem Kufi':'كوفي','Scheherazade New':'شهرزاد',Lalezar:'لاله زار',Marhey:'مرحي',Arial:'Arial'},o.font,v=>o.font=v);place(cur)}
   btn('➕ إضافة نص جديد',()=>{ED.extra.push({text:'نص جديد',x:300,y:450,size:30});cur='x'+(ED.extra.length-1);render();save();panel()})}
  if(tab=='sound'){sec('🎵 صوت الفيديو');file('ملف الصوت (mp3 أو m4a)'+(au.src?' — مضاف ✔':''),'audio/*',async f=>{setAudio(f);await idb('readwrite',s=>s.put(f,'s'));panel()});
   range('مستوى الصوت',0,200,vol,v=>{vol=v;try{localStorage.setItem('ddr1vol',v)}catch(e){}if(gain)gain.gain.value=v/100});
@@ -274,4 +274,83 @@ let first=null;if(/[?&]view=1/.test(location.search)){try{first=JSON.parse(sessi
 load(first);fit();
 })();
 </script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700&family=Aref+Ruqaa:wght@700&family=Reem+Kufi:wght@700&family=Scheherazade+New:wght@700&family=Lalezar&family=Marhey:wght@700&display=swap" rel="stylesheet">
+<style>#sb{position:fixed;right:10px;bottom:10px;z-index:20;border:0;border-radius:24px;padding:12px 18px;background:#c9a24d;color:#06222a;font:800 16px Tajawal}
+#sd{position:fixed;right:8px;bottom:68px;z-index:20;width:290px;max-height:70vh;overflow:auto;background:#0d333df5;color:#fff;border:1px solid #c9a24d;border-radius:14px;padding:12px;font:700 14px Tajawal}
+#sd[hidden]{display:none}#sd label{display:block;margin-top:8px;color:#f4c66a}#sd select,#sd button{width:100%;padding:9px;margin-top:4px;border-radius:8px;font:inherit}#sd button{background:#c9a24d;border:0;color:#06222a}#sm{margin-top:8px}</style>
+<script>
+(()=>{
+const cv=$('c'),W=1056,H=1152;
+const TPL={o:['الأصلي'],gold:['ذهبي ملكي','#c8921e','#ffd97a'],red:['أحمر الشهادة','#8f0f18','#ff6b5e'],blue:['ليلي أزرق','#123a8c','#9cc4ff'],green:['أخضر الولاء','#0d6b3a','#a6ffc4'],black:['حداد أسود','#555555','#eeeeee']};
+const FXS={none:'بدون',petals:'بتلات ورد',stars:'نجوم متلألئة',rays:'أشعة نور',embers:'جمر متصاعد',all:'الكل معاً'};
+const FR={none:'بدون',dbl:'إطار مزدوج',corner:'زوايا مزخرفة',ribbon:'شريط الحداد'};
+const FONTS={'':'الأصلي',Cairo:'القاهرة','Aref Ruqaa':'رقعة','Reem Kufi':'كوفي','Scheherazade New':'شهرزاد',Lalezar:'لاله زار',Marhey:'مرحي',Amiri:'أميري'};
+let O={tpl:'o',fx:'stars',fr:'corner',font:'',q:'2',size:'post',dur:'12'};
+try{Object.assign(O,JSON.parse(localStorage.getItem('ddr1studio')))}catch(e){}
+const R=Array.from({length:60},(_,i)=>[(i*.618)%1,(i*.377)%1,(i*.7549)%1]);
+function extras(t){
+ const T=TPL[O.tpl]||TPL.o,c=T[2]||'#f4c66a';x.save();x.shadowBlur=0;x.filter='none';
+ if(T[1]){x.globalCompositeOperation='color';x.globalAlpha=.32;x.fillStyle=T[1];x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';x.globalAlpha=1}
+ const on=k=>O.fx==k||O.fx=='all';
+ if(on('rays')){x.globalCompositeOperation='screen';for(let i=0;i<7;i++){const a=.45+i*.37+.06*Math.sin(t*.7+i);x.globalAlpha=.05+.03*Math.sin(t+i*2);x.fillStyle=c;x.beginPath();x.moveTo(528,-80);x.lineTo(528+1500*Math.cos(a),1500*Math.sin(a));x.lineTo(528+1500*Math.cos(a+.1),1500*Math.sin(a+.1));x.fill()}x.globalCompositeOperation='source-over'}
+ for(const[a,b,d]of R){
+  if(on('petals')){const px=a*W+40*Math.sin(t+d*6),py=(b*H+t*(35+d*60))%(H+40)-20;x.save();x.translate(px,py);x.rotate(t*(d-.5)*3+a*6);x.globalAlpha=.8;x.fillStyle=d>.5?'#c3162c':'#e8465a';x.beginPath();x.ellipse(0,0,5+d*6,3+d*3,0,0,7);x.fill();x.restore()}
+  if(on('stars')){const s=Math.max(0,Math.sin(t*2+d*20))**4*(4+a*8),px=a*W,py=d*H;x.globalAlpha=.9;x.fillStyle=c;x.beginPath();x.moveTo(px,py-s);for(const[qx,qy]of[[s,0],[0,s],[-s,0],[0,-s]])x.quadraticCurveTo(px,py,px+qx,py+qy);x.fill()}
+  if(on('embers')){const py=H-((b*H+t*(50+d*80))%H);x.globalAlpha=py/H*.9;x.fillStyle=d>.5?'#ffb347':'#ff6a2a';x.beginPath();x.arc(a*W+25*Math.sin(t*1.5+b*9),py,1.5+d*3,0,7);x.fill()}
+ }
+ x.globalAlpha=Math.min(1,t/1.5);x.strokeStyle=c;x.lineCap='round';
+ if(O.fr=='dbl'){x.lineWidth=7;x.strokeRect(14,14,W-28,H-28);x.lineWidth=2;x.strokeRect(28,28,W-56,H-56)}
+ if(O.fr=='corner')for(const[px,py,sx,sy]of[[20,20,1,1],[W-20,20,-1,1],[20,H-20,1,-1],[W-20,H-20,-1,-1]]){x.save();x.translate(px,py);x.scale(sx,sy);x.lineWidth=6;x.beginPath();x.moveTo(0,130);x.lineTo(0,0);x.lineTo(130,0);x.stroke();x.lineWidth=2;x.beginPath();x.moveTo(14,90);x.quadraticCurveTo(14,14,90,14);x.stroke();x.restore()}
+ if(O.fr=='ribbon'){x.fillStyle='#000';x.beginPath();x.moveTo(W-170,0);x.lineTo(W-100,0);x.lineTo(W,100);x.lineTo(W,170);x.fill();x.lineWidth=2;x.stroke()}
+ x.restore();
+}
+/* رسم موحّد للمعاينة والتصدير */
+let busy=false,start=null;const prev=draw,raf=window.requestAnimationFrame.bind(window);
+function frame(ms){window.requestAnimationFrame=()=>0;try{prev(ms);extras((start===null?0:ms-start)/1000)}finally{window.requestAnimationFrame=raf}}
+draw=ms=>{if(!busy){if(start===null)start=ms;frame(ms)}raf(draw)};
+const replay=()=>{window.ddrRestart();start=null};
+function quality(){const k=+O.q;cv.width=2*Math.round(540*k);cv.height=2*Math.round(589*k);x.setTransform(cv.width/W,0,0,cv.height/H,0,0);x.imageSmoothingQuality='high'}
+/* الواجهة */
+const b=document.createElement('button');b.id='sb';b.textContent='✨ الاستوديو';const d=document.createElement('div');d.id='sd';d.hidden=true;document.body.append(b,d);b.onclick=()=>d.hidden=!d.hidden;
+function apply(){window.ddrFont=O.font;if(O.font)document.fonts.load('700 30px "'+O.font+'"','شهيد');quality();try{localStorage.setItem('ddr1studio',JSON.stringify(O))}catch(e){}}
+function sel(label,key,opts){const l=document.createElement('label'),s=document.createElement('select');l.textContent=label;for(const k in opts)s.add(new Option(opts[k],k,false,O[key]==k));s.onchange=()=>{O[key]=s.value;apply();replay()};d.append(l,s)}
+sel('القالب','tpl',Object.fromEntries(Object.entries(TPL).map(([k,v])=>[k,v[0]])));sel('المؤثرات','fx',FXS);sel('الإطار','fr',FR);sel('خط كل النصوص','font',FONTS);
+sel('مقاس الفيديو','size',{post:'المنشور الأصلي',story:'طولي 9:16 (ريلز وتيك توك)',square:'مربع 1:1'});sel('الدقة','q',{'1':'عالية 1080','1.5':'عالية جداً 1620','2':'فائقة 2160'});sel('المدة','dur',{'10':'10 ثوانٍ','12':'12 ثانية','20':'20 ثانية','30':'30 ثانية'});
+const btn=(t,f)=>{const e=document.createElement('button');e.textContent=t;e.onclick=f;d.append(e);return e};
+const msg=document.createElement('div');msg.id='sm';
+const dl=(blob,ext)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(Z.name||'ddr1')+'.'+ext;a.textContent='⬇ اضغط هنا إذا لم يبدأ التنزيل';a.style.color='#fff';msg.replaceChildren(a);a.click()};
+function output(){const o=document.createElement('canvas'),q=+O.q,w=2*Math.round(540*q);o.width=w;o.height=O.size=='story'?2*Math.round(960*q):O.size=='square'?w:cv.height;const g=o.getContext('2d');g.imageSmoothingQuality='high';
+ return[o,()=>{const k=Math.min(o.width/cv.width,o.height/cv.height),K=Math.max(o.width/cv.width,o.height/cv.height);if(k!=K){g.filter='blur(30px) brightness(.45)';g.drawImage(cv,(o.width-cv.width*K)/2,(o.height-cv.height*K)/2,cv.width*K,cv.height*K);g.filter='none'}g.drawImage(cv,(o.width-cv.width*k)/2,(o.height-cv.height*k)/2,cv.width*k,cv.height*k)}]}
+const soundFile=()=>new Promise(ok=>{const r=indexedDB.open('ddr1',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onerror=()=>ok(null);r.onsuccess=()=>{const q=r.result.transaction('a').objectStore('a').get('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}});
+const first=async(C,list)=>{for(const c of list){try{if((await C.isConfigSupported(c)).supported)return c}catch(e){}}};
+async function exportMP4(){
+ if(!window.VideoEncoder||!window.Mp4Muxer){msg.textContent='التصدير يحتاج إنترنت ومتصفح Chrome أو Edge حديث.';return}
+ busy=true;go.disabled=true;let venc;
+ try{
+  await document.fonts.ready;quality();const[o,paint]=output(),fps=30,dur=+O.dur,br=Math.round(o.width*o.height*fps*.12);
+  const vc=await first(VideoEncoder,['avc1.640034','avc1.640033','avc1.64002A','avc1.4D0028','avc1.42001f'].map(codec=>({codec,width:o.width,height:o.height,framerate:fps,bitrate:br})));
+  if(!vc)throw Error('هذا الجهاز لا يدعم هذه الدقة، اختر دقة أقل');
+  const file=await soundFile();let buf,ac;
+  if(file&&window.AudioEncoder){const c=new OfflineAudioContext(2,48000*dur,48000),src=c.createBufferSource(),g=c.createGain();src.buffer=await c.decodeAudioData(await file.arrayBuffer());src.loop=true;g.gain.setValueAtTime(1,dur-1.5);g.gain.linearRampToValueAtTime(0,dur);src.connect(g).connect(c.destination);src.start();buf=await c.startRendering();
+   ac=await first(AudioEncoder,['mp4a.40.2','opus'].map(codec=>({codec,sampleRate:48000,numberOfChannels:2,bitrate:192000})))}
+  const M=Mp4Muxer,mux=new M.Muxer({target:new M.ArrayBufferTarget(),fastStart:'in-memory',video:{codec:'avc',width:o.width,height:o.height,frameRate:fps},audio:ac&&{codec:ac.codec=='opus'?'opus':'aac',sampleRate:48000,numberOfChannels:2}});
+  let err;venc=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>err=e});venc.configure(vc);
+  replay();
+  for(let i=0;i<dur*fps;i++){if(err)throw err;const ms=1000+i*1000/fps;if(!i)start=ms;frame(ms);paint();const f=new VideoFrame(o,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});venc.encode(f,{keyFrame:i%60==0});f.close();
+   while(venc.encodeQueueSize>4)await new Promise(r=>setTimeout(r,5));if(i%10==0){msg.textContent='جارٍ التصدير '+Math.round(i/dur/fps*100)+'%';await new Promise(r=>setTimeout(r))}}
+  await venc.flush();if(err)throw err;
+  if(ac){const ae=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>err=e});ae.configure(ac);const n=buf.length;
+   for(let p=0;p<n;p+=4800){const len=Math.min(4800,n-p),data=new Float32Array(len*2);data.set(buf.getChannelData(0).subarray(p,p+len));data.set(buf.getChannelData(1).subarray(p,p+len),len);const a=new AudioData({format:'f32-planar',sampleRate:48000,numberOfChannels:2,numberOfFrames:len,timestamp:Math.round(p/48000*1e6),data});ae.encode(a);a.close()}
+   await ae.flush();ae.close();if(err)throw err}
+  mux.finalize();dl(new Blob([mux.target.buffer],{type:'video/mp4'}),'mp4');
+  if(file&&!ac)msg.append(' (هذا المتصفح لا يدعم ترميز الصوت)');
+ }catch(e){msg.textContent='تعذّر التصدير: '+e.message}
+ finally{if(venc&&venc.state!='closed')venc.close();busy=false;go.disabled=false;replay()}
+}
+const go=btn('🎬 حفظ فيديو MP4',exportMP4);
+btn('📸 حفظ صورة PNG',()=>{const[o,paint]=output();paint();o.toBlob(v=>dl(v,'png'))});
+btn('▶ إعادة العرض',replay);d.append(msg);apply();
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.5/build/mp4-muxer.js"></script>
 </body></html>
