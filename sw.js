@@ -1,5 +1,5 @@
 // تحديث رقم الكاش لتطبيق المهندس (v26) لضمان التقاط الملفات الجديدة فوراً
-const V = 'muhandis-v26';
+const V = 'muhandis-v27';
 const CORE = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const CORE = [
   './manifest.webmanifest',
   './icon-192.png',
   './js/ai.js',
+  './js/ui.js',
   './js/martyrs.js',
   'https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap',
   'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
