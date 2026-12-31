@@ -76,7 +76,7 @@ function draw(anim){
  if(!on){mode='home';return}
  const cur=items().find(x=>x.b.classList.contains('on'))?.t;
  const B=[['home','home','الرئيسية'],['stats','chart','الإحصائيات'],['all','grid','الأقسام'],['اليوم','clock','اليوم'],['المحادثة','chat','المحادثة']];
- bar.innerHTML=B.filter((b,i)=>i<3||items().some(x=>x.t===b[0])).map(b=>`<button data-k="${b[0]}" class="${(mode==='view'?cur:mode)===b[0]?'on':''}">${ic(b[1])}${b[2]}</button>`).join('')+`<button id="u-tab" aria-label="إخفاء أو إظهار الشريط">${bar.classList.contains('off')?'⌃':'⌄'}</button>`;
+ bar.innerHTML=B.filter((b,i)=>b[0]==='stats'?isAdmin():i<3||items().some(x=>x.t===b[0])).map(b=>`<button data-k="${b[0]}" class="${(mode==='view'?cur:mode)===b[0]?'on':''}">${ic(b[1])}${b[2]}</button>`).join('')+`<button id="u-tab" aria-label="إخفاء أو إظهار الشريط">${bar.classList.contains('off')?'⌃':'⌄'}</button>`;
  if(mode==='view')return;
  page.classList.toggle('anim',!!anim);
  try{page.innerHTML=mode==='stats'?stats():mode==='all'?`<div style="display:flex;flex-wrap:wrap;gap:0 8px">${groups()}</div>`:hero()+dash()+more()}catch(e){console.error(e);page.innerHTML=groups()}
@@ -108,22 +108,32 @@ function chart(r,k){const max=Math.max(1,...r.map(x=>x[1])),sum=r.reduce((a,x)=>
  const n=r.length,pt=r.map(([,v],i)=>[n>1?280-i*260/(n-1):150,120-v/max*95]);
  const d=pt.map((q,i)=>{if(!i)return'M'+q;const a=pt[i-1],x=(a[0]+q[0])/2;return`C${x},${a[1]} ${x},${q[1]} ${q}`}).join('');
  return`<svg viewBox="0 0 300 130" style="width:100%">${k==='area'&&n?`<path d="${d}L${pt[n-1][0]},125L${pt[0][0]},125Z" fill="#22d3ee33"/>`:''}<path class="u-line" pathLength="100" d="${d}" fill="none" stroke="#22d3ee" stroke-width="3"/>${pt.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="4.5" fill="${col(i)}" stroke="#fff" stroke-width="1.5"/><text x="${q[0]}" y="${q[1]-9}" fill="#fff" font-size="9" text-anchor="middle">${fm(r[i][1])}</text>`).join('')}</svg>${legend}`}
-function stats(){const ad=isAdmin(),total=(SD[1]?.r||[]).reduce((a,x)=>a+x[1],0);
+function stats(){if(!isAdmin())return dash();const total=(SD[1]?.r||[]).reduce((a,x)=>a+x[1],0);
  if(!sub&&fbDb)sub=fbDb.doc('mx/stats').onSnapshot(d=>{if(d.exists){try{SD=JSON.parse(d.data().s);if(mode==='stats')draw()}catch(e){}}},()=>{sub=0});
- return`<div class="u-hero"><b>لوحة المؤشرات البيانية للمنجزات</b><span>الإجمالي العام</span><b data-c="${total}">0</b></div>`+SD.map((x,i)=>{const k=view_[i]||x.k;return`<div class="s-p"><h3>${esc(x.t)}</h3><div class="s-s">${Object.entries(TY).map(([a,n])=>`<button data-s="${i}:${a}" class="${a===k?'on':''}">${n}</button>`).join('')}</div>${chart(x.r,k)}${ad?`<button class="s-e" data-e="${i}">✎ تعديل البيانات</button>`:''}</div>`}).join('')+(ad?'<button class="s-e" data-e="new">＋ إضافة إحصائية جديدة</button>':'')}
+ return`<div class="u-hero"><b>لوحة المؤشرات البيانية للمنجزات</b><span>الإجمالي العام</span><b data-c="${total}">0</b></div><div class="s-bar"><button data-e="all">✎ تعديل البيانات</button><button data-e="rep">📄 تقرير كامل</button></div>`+SD.map((x,i)=>{const k=view_[i]||x.k;return`<div class="s-p"><h3>${esc(x.t)}</h3><div class="s-s">${Object.entries(TY).map(([a,n])=>`<button data-s="${i}:${a}" class="${a===k?'on':''}">${n}</button>`).join('')}</div>${chart(x.r,k)}</div>`}).join('')}
 function statClick(e){const t=e.target.closest('[data-s],[data-e]');if(!t)return 0;
- if(t.dataset.s){const[i,k]=t.dataset.s.split(':');view_[i]=k;draw(1)}else if(isAdmin())edit(t.dataset.e);return 1}
-function edit(id){const neu=id==='new',x=neu?{t:'',k:'bar',r:[]}:SD[id],o=document.createElement('div');o.id='s-ed';
- o.innerHTML=`<div><label>العنوان</label><input><label>البيانات (كل سطر: الاسم : العدد)</label><textarea rows="10"></textarea><button data-a="ok">حفظ</button><button data-a="no">إلغاء</button>${neu?'':'<button data-a="del">حذف</button>'}</div>`;
- const inp=o.querySelector('input'),ta=o.querySelector('textarea');inp.value=x.t;ta.value=x.r.map(r=>r.join(' : ')).join('\n');document.body.appendChild(o);
- const save_=async L=>{if(!fbDb)return toast('لا يوجد اتصال بقاعدة البيانات');try{await fbDb.doc('mx/stats').set({k:'stats',s:JSON.stringify(L)});SD=L;o.remove();draw(1);toast('تم الحفظ')}catch(e){toast('تعذّر الحفظ ('+(e.code||'')+')')}};
- o.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;if(a==='no')return o.remove();const L=SD.slice();
-  if(a==='del'){if(!await ask('حذف هذه الإحصائية؟'))return;L.splice(+id,1);return save_(L)}
-  const rows=[];for(const line of ta.value.split('\n').filter(l=>l.trim())){const c=line.lastIndexOf(':'),n=line.slice(c+1).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬\s]/g,'');
-   if(c<1||!n||!(+n>=0))return toast('تأكد من السطر: '+line);rows.push([line.slice(0,c).trim(),+n])}
-  if(!inp.value.trim()||!rows.length)return toast('اكتب العنوان والبيانات');
-  const item={t:inp.value.trim(),k:x.k,r:rows};neu?L.push(item):L[id]=item;save_(L)}}
-document.head.insertAdjacentHTML('beforeend',`<style>.s-p{background:linear-gradient(135deg,#0b1f8f,#3b1aa8 55%,#9d1aaa);border:1px solid #67e8f966;border-radius:16px;padding:0 10px 10px;margin-top:12px;text-align:center;box-shadow:0 0 18px #6d28d955}
+ if(t.dataset.s){const[i,k]=t.dataset.s.split(':');view_[i]=k;draw(1)}else if(isAdmin())t.dataset.e==='rep'?report():editAll();return 1}
+const digits=v=>v.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬\s]/g,'');
+function editAll(){const o=document.createElement('div');o.id='s-ed';
+ o.innerHTML=`<div><h3>تعديل كل الإحصائيات</h3><small>كل سطر: الاسم : العدد. لحذف إحصائية امسح عنوانها وبياناتها.</small><section></section><button data-a="add">＋ إحصائية</button><button data-a="ok">حفظ الكل</button><button data-a="no">إلغاء</button></div>`;
+ const box=o.querySelector('section'),add=x=>{const f=document.createElement('fieldset');f.dataset.k=x.k;f.innerHTML='<input placeholder="العنوان"><textarea rows="5"></textarea>';f.firstChild.value=x.t;f.lastChild.value=x.r.map(r=>r.join(' : ')).join('\n');box.appendChild(f);return f};
+ SD.forEach(add);document.body.appendChild(o);
+ o.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;if(a==='no')return o.remove();if(a==='add')return add({t:'',k:'bar',r:[]}).scrollIntoView();
+  const L=[];for(const f of box.children){const t=f.firstChild.value.trim(),lines=f.lastChild.value.split('\n').filter(l=>l.trim());if(!t&&!lines.length)continue;
+   if(!t||!lines.length)return toast('أكمل العنوان والبيانات: '+(t||lines[0]));const r=[];
+   for(const l of lines){const c=l.lastIndexOf(':'),n=digits(l.slice(c+1));if(c<1||!n||!(+n>=0))return toast('تأكد من السطر: '+l);r.push([l.slice(0,c).trim(),+n])}
+   L.push({t,k:f.dataset.k,r})}
+  if(!fbDb)return toast('لا يوجد اتصال بقاعدة البيانات');
+  try{await fbDb.doc('mx/stats').set({k:'stats',s:JSON.stringify(L)});SD=L;Object.keys(view_).forEach(k=>delete view_[k]);o.remove();draw(1);toast('تم الحفظ')}catch(err){toast('تعذّر الحفظ ('+(err.code||'')+')')}}}
+function report(){const o=document.createElement('div');o.id='s-rep';
+ o.innerHTML=`<nav><button data-a="print">🖨 طباعة / حفظ PDF</button><button data-a="no">إغلاق</button></nav><header-r><h2>التقرير الإحصائي الكامل</h2><p>${today()}</p><p>الإجمالي العام: <b>${fm((SD[1]?.r||[]).reduce((a,x)=>a+x[1],0))}</b></p></header-r>`+SD.map((x,i)=>{const k=view_[i]||x.k;return`<div class="s-p"><h3>${esc(x.t)}</h3>${chart(x.r,k)}${k==='table'?'':chart(x.r,'table')}</div>`}).join('')+'<p>إعداد: المهندس حسين الزيدي</p>';
+ o.querySelectorAll('[data-c]').forEach(b=>b.textContent=fm(+b.dataset.c));o.querySelectorAll('[data-p]').forEach(c=>c.setAttribute('stroke-dasharray',c.dataset.p+' 100'));
+ o.onclick=e=>{const a=e.target.dataset.a;if(a==='no')o.remove();if(a==='print')print()};document.body.appendChild(o)}
+document.head.insertAdjacentHTML('beforeend',` <style>.s-bar{display:flex;gap:8px;margin-top:12px;padding:8px;border:1px solid #67e8f966;border-radius:14px;background:#ffffff0d}.s-bar button{flex:1;border:0;border-radius:10px;padding:11px;font:700 13px Cairo,sans-serif;background:#e0b34a;color:#08182f}.s-bar button+button{background:#22d3ee}
+#s-ed fieldset{border:1px solid #1d4a7a;border-radius:10px;margin:10px 0;padding:8px}#s-ed input,#s-ed textarea{width:100%;box-sizing:border-box}#s-ed>div{max-height:90vh;overflow:auto}
+#s-rep{position:fixed;inset:0;z-index:27;overflow:auto;background:#07142a;color:#fff;padding:12px;text-align:center}#s-rep nav{display:flex;gap:8px;position:sticky;top:0;z-index:1}#s-rep nav button{flex:1;padding:10px;border:0;border-radius:10px}#s-rep .s-p{break-inside:avoid}#s-rep header-r{display:block}
+@media print{body>:not(#s-rep){display:none!important}#s-rep{position:static;overflow:visible;-webkit-print-color-adjust:exact;print-color-adjust:exact}#s-rep nav{display:none}#s-rep *{animation:none!important;transition:none!important}}
+.s-p{background:linear-gradient(135deg,#0b1f8f,#3b1aa8 55%,#9d1aaa);border:1px solid #67e8f966;border-radius:16px;padding:0 10px 10px;margin-top:12px;text-align:center;box-shadow:0 0 18px #6d28d955}
 .s-s{display:flex;gap:4px;overflow-x:auto;margin-bottom:10px}.s-s button,.s-e{background:#ffffff18;border:0;color:#fff;border-radius:8px;padding:5px 9px;font:12px Cairo,sans-serif;white-space:nowrap}.s-s button.on{background:#22d3ee;color:#04122a}.s-e{display:block;width:100%;margin-top:10px;padding:9px}
 .s-l{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;justify-content:center;margin-top:8px}.s-l em{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:4px}
 .s-d{width:180px;height:180px;transform:rotate(-90deg)}.s-d circle{transition:stroke-dasharray 1.1s}
