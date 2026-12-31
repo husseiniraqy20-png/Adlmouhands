@@ -75,15 +75,66 @@ function draw(anim){
  page.hidden=!on||mode==='view';V.style.display=on&&mode!=='view'?'none':'';
  if(!on){mode='home';return}
  const cur=items().find(x=>x.b.classList.contains('on'))?.t;
- const B=[['home','home','الرئيسية'],['all','grid','الأقسام'],['اليوم','clock','اليوم'],['المحادثة','chat','المحادثة']];
- bar.innerHTML=B.filter((b,i)=>i<2||items().some(x=>x.t===b[0])).map(b=>`<button data-k="${b[0]}" class="${(mode==='view'?cur:mode)===b[0]?'on':''}">${ic(b[1])}${b[2]}</button>`).join('')+`<button id="u-tab" aria-label="إخفاء أو إظهار الشريط">${bar.classList.contains('off')?'⌃':'⌄'}</button>`;
+ const B=[['home','home','الرئيسية'],['stats','chart','الإحصائيات'],['all','grid','الأقسام'],['اليوم','clock','اليوم'],['المحادثة','chat','المحادثة']];
+ bar.innerHTML=B.filter((b,i)=>i<3||items().some(x=>x.t===b[0])).map(b=>`<button data-k="${b[0]}" class="${(mode==='view'?cur:mode)===b[0]?'on':''}">${ic(b[1])}${b[2]}</button>`).join('')+`<button id="u-tab" aria-label="إخفاء أو إظهار الشريط">${bar.classList.contains('off')?'⌃':'⌄'}</button>`;
  if(mode==='view')return;
  page.classList.toggle('anim',!!anim);
- try{page.innerHTML=mode==='all'?`<div style="display:flex;flex-wrap:wrap;gap:0 8px">${groups()}</div>`:hero()+dash()+more()}catch(e){console.error(e);page.innerHTML=groups()}
- const run=()=>{setTimeout(()=>page.classList.remove('anim'),1800);page.querySelector('.u-bars')?.closest('#u-page')&&page.querySelectorAll('.u-bars i').forEach(i=>i.style.transform='scaleY(1)');page.querySelectorAll('[data-p]').forEach(c=>c.setAttribute('stroke-dasharray',c.dataset.p+' 100'));page.querySelectorAll('[data-c]').forEach(b=>{const to=+b.dataset.c,t0=performance.now();if(!anim){b.textContent=to;return}(function f(t){const k=Math.min(1,(t-t0)/900);b.textContent=Math.round(to*Math.max(0,k));if(k<1)requestAnimationFrame(f)})(t0)})};
+ try{page.innerHTML=mode==='stats'?stats():mode==='all'?`<div style="display:flex;flex-wrap:wrap;gap:0 8px">${groups()}</div>`:hero()+dash()+more()}catch(e){console.error(e);page.innerHTML=groups()}
+ const run=()=>{setTimeout(()=>page.classList.remove('anim'),1800);page.querySelector('.u-bars')?.closest('#u-page')&&page.querySelectorAll('.u-bars i').forEach(i=>i.style.transform='scaleY(1)');page.querySelectorAll('[data-p]').forEach(c=>c.setAttribute('stroke-dasharray',c.dataset.p+' 100'));page.querySelectorAll('[data-c]').forEach(b=>{const to=+b.dataset.c,t0=performance.now();if(!anim){b.textContent=to.toLocaleString('en');return}(function f(t){const k=Math.min(1,(t-t0)/900);b.textContent=Math.round(to*Math.max(0,k)).toLocaleString('en');if(k<1)requestAnimationFrame(f)})(t0)})};
  anim?setTimeout(run,60):run()}
-bar.onclick=e=>{if(e.target.id==='u-tab'){e.target.textContent=bar.classList.toggle('off')?'⌃':'⌄';return}const k=e.target.closest('button')?.dataset.k;if(!k)return;if(k==='home'||k==='all'){mode=k;seen=view;draw(1);scrollTo(0,0)}else open(k)};
-page.onclick=e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(t)open(t)};
+bar.onclick=e=>{if(e.target.id==='u-tab'){e.target.textContent=bar.classList.toggle('off')?'⌃':'⌄';return}const k=e.target.closest('button')?.dataset.k;if(!k)return;if(k==='home'||k==='all'||k==='stats'){mode=k;seen=view;draw(1);scrollTo(0,0)}else open(k)};
+page.onclick=e=>{if(statClick(e))return;const t=e.target.closest('[data-t]')?.dataset.t;if(t)open(t)};
+// ===== الإحصائيات =====
+const DF=[['المؤشرات الكبرى','kpi','الجرحى المسجلين:35000|الشهداء المخلدين:13315|الدعم المالي ومنح النفط:17022|القانونية والوصاية:14595|الدعم العيني والغذائي:12502'],
+['التوزيع حسب القطاعات','donut','الدعم المالي والمنح:17022|القانوني والشرعي:14595|الإغاثي والعيني:12502|التعليم والتربية:8007|الثقافي والديني والتأهيل:7525|الصحي والاجتماعي والإسكان:4165'],
+['كيرف التوزيع الانسيابي للخدمات','area','نفط شهداء:10329|حجة وصاية:9413|سلات غذاء:9058|منح مدرسية:6854|قانونية إدارية:5182|نفط جرحى:4243|أثاث منزلي:3444|مركز حمى:2861'],
+['مقارنة الدعم المالي والمنح','hbar','منح النفط (ذوي الشهداء):10329|منح النفط (الجرحى):4243|البدل النقدي:2450'],
+['الملف القانوني والوصاية','pie','حجج الوصاية والمشاكل القانونية:9413|الخدمات القانونية والإدارية:5182'],
+['الرعاية الطبية والضمان (+1,985 خدمة عامة)','line','الأدوية والعلاج:250|استشارية وفحوصات:246|مراجعات تخصصية:210|عمليات كبرى:70'],
+['التربية والتعليم والتأهيل','bar','المنح المدرسية:6854|مقاعد وزارة التربية:1153|الدورات التطويرية:469'],
+['التنمية الثقافية والمجتمعية','3d','زيارات العتبات (83 رحلة):2861|الحج والعمرة:534|مركز حمى الإبداعي:2861|حفل التكليف:500|المخيمات الصيفية:300'],
+['الإسكان والدعم الاجتماعي','table','بناء دور جديدة:63|ترميم وتأهيل الدور:79|حصص الأثاث المنزلي:3444|السلات الغذائية:9058|المعين المتفرغ:1262']]
+.map(([t,k,r])=>({t,k,r:r.split('|').map(x=>{const[l,v]=x.split(':');return[l,+v]})}));
+let SD=DF,sub=0;const view_={};
+const COL=['#22d3ee','#f472b6','#fbbf24','#34d399','#a78bfa','#fb7185','#60a5fa','#f97316'],TY={kpi:'بطاقات',area:'مساحي',line:'خطي',bar:'أعمدة',hbar:'أشرطة',donut:'حلقي',pie:'دائري','3d':'3D',table:'جدول'};
+const fm=n=>n.toLocaleString('en');
+function chart(r,k){const max=Math.max(1,...r.map(x=>x[1])),sum=r.reduce((a,x)=>a+x[1],0)||1,pc=v=>(v/sum*100).toFixed(1),col=i=>COL[i%COL.length];
+ const legend=`<div class="s-l">${r.map(([l,v],i)=>`<span><em style="background:${col(i)}"></em>${esc(l)}: <b>${fm(v)}</b></span>`).join('')}</div>`;
+ if(k==='kpi')return`<div class="u-g">${r.map(([l,v],i)=>`<div class="u-c" style="border-top:3px solid ${col(i)}"><b data-c="${v}" style="color:${col(i)}">0</b><small>${esc(l)}</small></div>`).join('')}</div>`;
+ if(k==='table')return`<table class="s-t">${r.map(([l,v],i)=>`<tr><td>${esc(l)}</td><td style="color:${col(i)}"><b>${fm(v)}</b></td><td>${pc(v)}٪</td></tr>`).join('')}</table>`;
+ if(k==='hbar')return r.map(([l,v],i)=>`<div style="margin:9px 0;text-align:start">${esc(l)}: <b>${fm(v)}</b> (${pc(v)}٪)<div class="u-h"><i class="s-x" style="width:${v/max*100}%;background:${col(i)}"></i></div></div>`).join('');
+ if(k==='donut'||k==='pie'){let o=0;const R=k==='pie'?8:15,W=k==='pie'?16:6;return`<svg viewBox="0 0 36 36" class="s-d">${r.map(([,v],i)=>{const q=v/sum*100,c=`<circle cx="18" cy="18" r="${R}" fill="none" stroke="${col(i)}" stroke-width="${W}" pathLength="100" data-p="${q}" stroke-dasharray="0 100" stroke-dashoffset="${-o}"/>`;o+=q;return c}).join('')}</svg>${legend}`}
+ if(k==='bar'||k==='3d')return`<div class="s-b ${k==='3d'?'s-3':''}">${r.map(([,v],i)=>`<div><b>${fm(v)}</b><i style="height:${Math.max(2,v/max*110)}px;--c:${col(i)}"></i></div>`).join('')}</div>${legend}`;
+ const n=r.length,pt=r.map(([,v],i)=>[n>1?280-i*260/(n-1):150,120-v/max*95]);
+ const d=pt.map((q,i)=>{if(!i)return'M'+q;const a=pt[i-1],x=(a[0]+q[0])/2;return`C${x},${a[1]} ${x},${q[1]} ${q}`}).join('');
+ return`<svg viewBox="0 0 300 130" style="width:100%">${k==='area'&&n?`<path d="${d}L${pt[n-1][0]},125L${pt[0][0]},125Z" fill="#22d3ee33"/>`:''}<path class="u-line" pathLength="100" d="${d}" fill="none" stroke="#22d3ee" stroke-width="3"/>${pt.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="4.5" fill="${col(i)}" stroke="#fff" stroke-width="1.5"/><text x="${q[0]}" y="${q[1]-9}" fill="#fff" font-size="9" text-anchor="middle">${fm(r[i][1])}</text>`).join('')}</svg>${legend}`}
+function stats(){const ad=isAdmin(),total=(SD[1]?.r||[]).reduce((a,x)=>a+x[1],0);
+ if(!sub&&fbDb)sub=fbDb.doc('mx/stats').onSnapshot(d=>{if(d.exists){try{SD=JSON.parse(d.data().s);if(mode==='stats')draw()}catch(e){}}},()=>{sub=0});
+ return`<div class="u-hero"><b>لوحة المؤشرات البيانية للمنجزات</b><span>الإجمالي العام</span><b data-c="${total}">0</b></div>`+SD.map((x,i)=>{const k=view_[i]||x.k;return`<div class="s-p"><h3>${esc(x.t)}</h3><div class="s-s">${Object.entries(TY).map(([a,n])=>`<button data-s="${i}:${a}" class="${a===k?'on':''}">${n}</button>`).join('')}</div>${chart(x.r,k)}${ad?`<button class="s-e" data-e="${i}">✎ تعديل البيانات</button>`:''}</div>`}).join('')+(ad?'<button class="s-e" data-e="new">＋ إضافة إحصائية جديدة</button>':'')}
+function statClick(e){const t=e.target.closest('[data-s],[data-e]');if(!t)return 0;
+ if(t.dataset.s){const[i,k]=t.dataset.s.split(':');view_[i]=k;draw(1)}else if(isAdmin())edit(t.dataset.e);return 1}
+function edit(id){const neu=id==='new',x=neu?{t:'',k:'bar',r:[]}:SD[id],o=document.createElement('div');o.id='s-ed';
+ o.innerHTML=`<div><label>العنوان</label><input><label>البيانات (كل سطر: الاسم : العدد)</label><textarea rows="10"></textarea><button data-a="ok">حفظ</button><button data-a="no">إلغاء</button>${neu?'':'<button data-a="del">حذف</button>'}</div>`;
+ const inp=o.querySelector('input'),ta=o.querySelector('textarea');inp.value=x.t;ta.value=x.r.map(r=>r.join(' : ')).join('\n');document.body.appendChild(o);
+ const save_=async L=>{if(!fbDb)return toast('لا يوجد اتصال بقاعدة البيانات');try{await fbDb.doc('mx/stats').set({k:'stats',s:JSON.stringify(L)});SD=L;o.remove();draw(1);toast('تم الحفظ')}catch(e){toast('تعذّر الحفظ ('+(e.code||'')+')')}};
+ o.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;if(a==='no')return o.remove();const L=SD.slice();
+  if(a==='del'){if(!await ask('حذف هذه الإحصائية؟'))return;L.splice(+id,1);return save_(L)}
+  const rows=[];for(const line of ta.value.split('\n').filter(l=>l.trim())){const c=line.lastIndexOf(':'),n=line.slice(c+1).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬\s]/g,'');
+   if(c<1||!n||!(+n>=0))return toast('تأكد من السطر: '+line);rows.push([line.slice(0,c).trim(),+n])}
+  if(!inp.value.trim()||!rows.length)return toast('اكتب العنوان والبيانات');
+  const item={t:inp.value.trim(),k:x.k,r:rows};neu?L.push(item):L[id]=item;save_(L)}}
+document.head.insertAdjacentHTML('beforeend',`<style>.s-p{background:linear-gradient(135deg,#0b1f8f,#3b1aa8 55%,#9d1aaa);border:1px solid #67e8f966;border-radius:16px;padding:0 10px 10px;margin-top:12px;text-align:center;box-shadow:0 0 18px #6d28d955}
+.s-s{display:flex;gap:4px;overflow-x:auto;margin-bottom:10px}.s-s button,.s-e{background:#ffffff18;border:0;color:#fff;border-radius:8px;padding:5px 9px;font:12px Cairo,sans-serif;white-space:nowrap}.s-s button.on{background:#22d3ee;color:#04122a}.s-e{display:block;width:100%;margin-top:10px;padding:9px}
+.s-l{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;justify-content:center;margin-top:8px}.s-l em{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:4px}
+.s-d{width:180px;height:180px;transform:rotate(-90deg)}.s-d circle{transition:stroke-dasharray 1.1s}
+.s-t{width:100%;border-collapse:collapse;font-size:13px}.s-t td{padding:9px 4px;border-bottom:1px solid #ffffff22;text-align:start}
+.s-x{animation:s-w 1.1s both}@keyframes s-w{from{width:0}}
+.s-b{display:flex;gap:14px;align-items:flex-end;justify-content:center;height:150px;padding:0 8px}.s-b>div{flex:1;max-width:46px;font-size:11px}
+.s-b i{display:block;background:var(--c);position:relative;transform-origin:bottom;animation:s-h 1s both}@keyframes s-h{from{transform:scaleY(0)}}
+.s-3{transform:perspective(600px) rotateX(8deg);animation:s-r 6s ease-in-out infinite alternate}@keyframes s-r{from{transform:perspective(600px) rotateX(8deg) rotateY(-16deg)}to{transform:perspective(600px) rotateX(8deg) rotateY(16deg)}}
+.s-3 i::before,.s-3 i::after{content:'';position:absolute;background:var(--c)}.s-3 i::before{left:0;width:100%;height:8px;top:-8px;transform-origin:bottom;transform:skewX(-45deg);filter:brightness(1.4)}.s-3 i::after{left:100%;top:0;width:8px;height:100%;transform-origin:left;transform:skewY(-45deg);filter:brightness(.6)}
+#s-ed{position:fixed;inset:0;z-index:28;background:#000a;display:grid;place-items:center;padding:14px}#s-ed>div{background:#0f2444;color:#fff;width:100%;max-width:440px;border-radius:16px;padding:14px}#s-ed button{margin:8px 0 0 8px;padding:8px 18px;border:0;border-radius:8px}
+@media(prefers-reduced-motion:reduce){.s-p *{animation:none!important;transition:none!important}}</style>`);
 let ly=0,was=false;
 const hide=h=>{bar.classList.toggle('off',h);const t=document.getElementById('u-tab');if(t)t.textContent=h?'⌃':'⌄'};
 addEventListener('scroll',()=>{const y=scrollY;if(Math.abs(y-ly)<12)return;hide(y>ly&&y>80);ly=y},{passive:true});
