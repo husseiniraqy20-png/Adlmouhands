@@ -1,5 +1,5 @@
 // تحديث رقم الكاش لتطبيق المهندس (v26) لضمان التقاط الملفات الجديدة فوراً
-const V = 'muhandis-v29';
+const V = 'muhandis-v30';
 const CORE = [
   './',
   './index.html',
